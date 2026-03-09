@@ -1,12 +1,13 @@
 package com.example.radiogoniometryapp
 
-import android.annotation.SuppressLint
+import com.example.radiogoniometryapp.ui.Map
+import com.example.radiogoniometryapp.location.getCoordinates
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.radiogoniometryapp.location.Compass
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -33,16 +35,30 @@ class MainActivity : ComponentActivity() {
             // Store initial coordinates (Rotunda da Boavista)
             var latitude by remember { mutableStateOf(41.158132) }
             var longitude by remember { mutableStateOf(-8.629149) }
+            var azimuth by remember { mutableStateOf(0f) }
 
             // Flag to prevent user from spamming the button
             var isLoading by remember { mutableStateOf(false) }
 
+            val compass = remember {
+                Compass(this) { newAzimuth ->
+                    azimuth = newAzimuth
+                }
+            }
+
+            DisposableEffect(Unit) {
+                compass.start()
+                onDispose { compass.stop() }
+            }
+
             // Box: object overlay (button over map)
             androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
-                MapTest(latitude = latitude, longitude = longitude)
+                Map(latitude = latitude, longitude = longitude, azimuth = azimuth)
 
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(bottom = 50.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 50.dp),
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -67,21 +83,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
-}
-
-@SuppressLint("MissingPermission")
-fun getCoordinates(
-    client: com.google.android.gms.location.FusedLocationProviderClient,
-    onResult: (Double, Double) -> Unit
-) {
-    client.getCurrentLocation(
-        Priority.PRIORITY_HIGH_ACCURACY,
-        CancellationTokenSource().token
-    ).addOnSuccessListener { location ->
-        if (location != null) {
-            onResult(location.latitude, location.longitude)
         }
     }
 }
