@@ -23,6 +23,7 @@ import com.example.radiogoniometryapp.location.Compass
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,17 +33,42 @@ class MainActivity : ComponentActivity() {
         val fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
         setContent {
+            val sharedPrefs = remember { getSharedPreferences("map_prefs", android.content.Context.MODE_PRIVATE) }
+
             // Store initial coordinates (Rotunda da Boavista)
-            var latitude by remember { mutableStateOf(41.158132) }
-            var longitude by remember { mutableStateOf(-8.629149) }
+            var latitude by remember {
+                mutableStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
+            }
+
+            var longitude by remember {
+                mutableStateOf(sharedPrefs.getFloat("last_longitude",-8.629149f).toDouble())
+            }
+
+            var locationFixed by remember { mutableStateOf(false) }
+
             var azimuth by remember { mutableStateOf(0f) }
 
             // Flag to prevent user from spamming the button
             var isLoading by remember { mutableStateOf(false) }
 
+            var mapTrigger by remember { mutableStateOf(0) }
+
+            LaunchedEffect(Unit) {
+                getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
+                    latitude = newLatitude
+                    longitude = newLongitude
+                    locationFixed = true
+
+                    sharedPrefs.edit().putFloat("last_latitude", newLatitude.toFloat())
+                                      .putFloat("last_longitude", newLongitude.toFloat()).apply()
+                }
+            }
+
             val compass = remember {
                 Compass(this) { newAzimuth ->
-                    azimuth = newAzimuth
+                    if (abs(newAzimuth - azimuth) > 1.0f) {
+                        azimuth = newAzimuth
+                    }
                 }
             }
 
@@ -53,12 +79,16 @@ class MainActivity : ComponentActivity() {
 
             // Box: object overlay (button over map)
             androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
-                Map(latitude = latitude, longitude = longitude, azimuth = azimuth)
+                Map(
+                    latitude = latitude,
+                    longitude = longitude,
+                    azimuth = azimuth,
+                    showIcon = locationFixed,
+                    mapTrigger = mapTrigger
+                )
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = 50.dp),
+                    modifier = Modifier.fillMaxSize().padding(bottom = 50.dp),
                     verticalArrangement = Arrangement.Bottom,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -74,6 +104,7 @@ class MainActivity : ComponentActivity() {
                                 latitude = newLatitude
                                 longitude = newLongitude
                                 isLoading = false
+                                mapTrigger++
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
