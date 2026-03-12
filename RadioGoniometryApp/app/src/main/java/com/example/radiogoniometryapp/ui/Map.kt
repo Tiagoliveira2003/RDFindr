@@ -21,7 +21,7 @@ fun Map(latitude: Double, longitude: Double, azimuth: Float, showIcon: Boolean, 
 
     val mapState = remember { mutableStateOf<MapView?>(null) }
 
-    LaunchedEffect(latitude, longitude, mapTrigger) {
+    LaunchedEffect(mapTrigger) {
         mapState.value?.let { mapView ->
             mapView.controller.animateTo(GeoPoint(latitude, longitude))
         }

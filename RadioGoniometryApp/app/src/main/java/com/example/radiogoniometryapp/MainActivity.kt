@@ -99,18 +99,11 @@ class MainActivity : ComponentActivity() {
 
                     Button(
                         onClick = {
-                            isLoading = true
-                            getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
-                                latitude = newLatitude
-                                longitude = newLongitude
-                                isLoading = false
-                                mapTrigger++
-                            }
+                            mapTrigger++
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
-                        enabled = !isLoading
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00))
                     ) {
-                        Text(if (isLoading) "Reading GPS..." else "Center Map to my Location")
+                        Text("Center Map")
                     }
                 }
             }
