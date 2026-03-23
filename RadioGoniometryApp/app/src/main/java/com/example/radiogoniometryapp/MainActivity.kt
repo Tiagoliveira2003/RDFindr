@@ -1,11 +1,16 @@
 package com.example.radiogoniometryapp
 
+import android.annotation.SuppressLint
 import com.example.radiogoniometryapp.ui.Map
 import com.example.radiogoniometryapp.location.getCoordinates
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,26 +20,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.radiogoniometryapp.location.Compass
 import com.example.radiogoniometryapp.model.Measurement
 import com.google.android.gms.location.LocationServices
-import kotlin.math.abs
+import androidx.core.content.edit
 
 class MainActivity : ComponentActivity() {
+    @SuppressLint("DefaultLocale")
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -51,22 +62,20 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            val sharedPrefs = remember { getSharedPreferences("map_prefs", android.content.Context.MODE_PRIVATE) }
+            val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
 
             // Store initial coordinates (Rotunda da Boavista)
             var latitude by remember {
-                mutableStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
+                mutableDoubleStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
             }
 
             var longitude by remember {
-                mutableStateOf(sharedPrefs.getFloat("last_longitude",-8.629149f).toDouble())
+                mutableDoubleStateOf(sharedPrefs.getFloat("last_longitude",-8.629149f).toDouble())
             }
 
             var locationFixed by remember { mutableStateOf(false) }
 
-            var azimuth by remember { mutableStateOf(0f) }
-
-            var mapTrigger by remember { mutableStateOf(0) }
+            var mapTrigger by remember { mutableIntStateOf(0) }
 
             LaunchedEffect(Unit) {
                 getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
@@ -74,15 +83,34 @@ class MainActivity : ComponentActivity() {
                     longitude = newLongitude
                     locationFixed = true
 
-                    sharedPrefs.edit().putFloat("last_latitude", newLatitude.toFloat())
-                                      .putFloat("last_longitude", newLongitude.toFloat()).apply()
+                    sharedPrefs.edit {
+                        putFloat("last_latitude", newLatitude.toFloat())
+                            .putFloat("last_longitude", newLongitude.toFloat())
+                    }
                 }
             }
 
+            // Azimuth from sensor
+            var rawAzimuth by remember { mutableFloatStateOf(0f) }
+
+            // Animated azimuth for smooth transition between measurements
+            val animatedAzimuth by animateFloatAsState(
+                targetValue = rawAzimuth,
+                animationSpec = tween(durationMillis = 1000, easing = LinearOutSlowInEasing),
+                label = "AzimuthAnimation"
+            )
+
+            // Time marker to avoid too many measurements
+            var lastUpdateTime by remember { mutableLongStateOf(0L) }
+
             val compass = remember {
                 Compass(this) { newAzimuth ->
-                    if (abs(newAzimuth - azimuth) > 1.0f) {
-                        azimuth = newAzimuth
+                    val currentTime = System.currentTimeMillis()
+
+                    // Updates every 2 seconds
+                    if (currentTime - lastUpdateTime >= 2000L) {
+                        rawAzimuth = newAzimuth
+                        lastUpdateTime = currentTime
                     }
                 }
             }
@@ -101,11 +129,15 @@ class MainActivity : ComponentActivity() {
                 color = Color.Black
             )
 
+            var showExportDialog by remember { mutableStateOf(false) }
+            var jobName by remember { mutableStateOf("") }
+            val context = LocalContext.current
+
             Box(modifier = Modifier.fillMaxSize()) {
                 Map(
                     latitude = latitude,
                     longitude = longitude,
-                    azimuth = azimuth,
+                    azimuth = animatedAzimuth,
                     showIcon = locationFixed,
                     mapTrigger = mapTrigger,
                     measurements = capturedMeasurements,
@@ -191,7 +223,7 @@ class MainActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "Az: ${String.format("%.1f", azimuth)}º",
+                        text = "Az: ${String.format("%.1f", rawAzimuth)}º",
                         style = textStyle.copy(color = Color.Red)
                     )
                 }
@@ -234,7 +266,7 @@ class MainActivity : ComponentActivity() {
                     Button(
                         onClick = {
                             if (locationFixed) {
-                                capturedMeasurements.add(Measurement(latitude, longitude, azimuth))
+                                capturedMeasurements.add(Measurement(latitude, longitude, rawAzimuth))
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Blue),
@@ -253,6 +285,64 @@ class MainActivity : ComponentActivity() {
                             .padding(horizontal = 2.dp)
                     ) {
                         Text("Center")
+                    }
+
+                    Button(
+                        onClick = { showExportDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 2.dp)
+                    ) {
+                        Text("Export")
+                    }
+                }
+
+                if (showExportDialog) {
+                    Dialog(onDismissRequest = { showExportDialog = false }) {
+                        Column(
+                            modifier = Modifier
+                                .background(Color.White, shape = RoundedCornerShape(16.dp))
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Export CSV", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            TextField(
+                                value = jobName,
+                                onValueChange = { jobName = it },
+                                label = { Text("Name") },
+                                singleLine = true
+                            )
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(horizontalArrangement = Arrangement.End) {
+                                Button(
+                                    onClick = { showExportDialog = false },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                                ) {
+                                    Text("Cancel")
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Button(
+                                    onClick  = {
+                                        if (jobName.isNotBlank()) {
+                                            val path = com.example.radiogoniometryapp.utils.CSVManager.exportCSV(
+                                                context, jobName, capturedMeasurements
+                                            )
+                                            if (path != null) {
+                                                Toast.makeText(context, "Saved!", Toast.LENGTH_SHORT).show()
+                                            }
+                                            showExportDialog = false
+                                        }
+                                    }
+                                ) {
+                                    Text("Save")
+                                }
+                            }
+                        }
                     }
                 }
             }

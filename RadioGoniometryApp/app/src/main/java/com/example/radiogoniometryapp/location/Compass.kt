@@ -43,7 +43,6 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-
         // When a sensor detects movement, copies the new data (X, Y, Z) to "mGravity" or "mGeomagnetic"
         if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
             //lowPass(event.values, mGravity)
