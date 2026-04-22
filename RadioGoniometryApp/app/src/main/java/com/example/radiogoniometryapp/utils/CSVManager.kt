@@ -3,6 +3,7 @@ package com.example.radiogoniometryapp.utils
 import android.content.Context
 import android.os.Environment
 import com.example.radiogoniometryapp.model.Measurement
+import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.text.SimpleDateFormat
@@ -63,5 +64,41 @@ object CSVManager {
             e.printStackTrace()
             null
         }
+    }
+
+    fun importCSV(file: File): List<Measurement> {
+        val importedList = mutableListOf<Measurement>()
+        try {
+            file.inputStream().bufferedReader(charset("UTF_16LE")).use { reader ->
+                reader.forEachLine { line ->
+                    if (!line.startsWith("sep=") &&
+                        !line.startsWith("Trabalho:") &&
+                        !line.startsWith("Data") &&
+                        !line.startsWith("ID") &&
+                        line.isNotBlank()) {
+
+                        val parts = line.split(";")
+                        if (parts.size >= 4) {
+                            val lat = parts[1].toDoubleOrNull()
+                            val lon = parts[2].toDoubleOrNull()
+                            val az = parts[3].toFloatOrNull()
+
+                            if (lat != null && lon != null && az != null) {
+                                importedList.add(Measurement(lat, lon, az))
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return importedList
+    }
+
+    fun listSavedProjects(context: Context): List<File> {
+        val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+        // Lists only ".csv" files
+        return directory?.listFiles { file -> file.extension == "csv" }?.toList() ?: emptyList()
     }
 }

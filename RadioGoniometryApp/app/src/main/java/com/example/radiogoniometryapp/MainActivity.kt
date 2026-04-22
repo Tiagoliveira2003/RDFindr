@@ -12,15 +12,19 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +46,8 @@ import com.example.radiogoniometryapp.location.Compass
 import com.example.radiogoniometryapp.model.Measurement
 import com.google.android.gms.location.LocationServices
 import androidx.core.content.edit
+import com.example.radiogoniometryapp.utils.CSVManager
+import com.example.radiogoniometryapp.utils.KMLManager
 
 class MainActivity : ComponentActivity() {
     @SuppressLint("DefaultLocale")
@@ -49,9 +55,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // ===== [SERVICES & CONFIG] =======================================================================================================
         // Create an object that communicates with the GPS hardware
         val fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
+        // LOB colors
         val measurementColors = listOf(
             Color(0xFF69BCFF),
             Color(0xFF7EC982),
@@ -62,8 +70,20 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
 
+            // ===== [APP STATE & PERSISTENCE] =============================================================================================
+            val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
+            val context = LocalContext.current
+            val capturedMeasurements = remember { mutableStateListOf<Measurement>()}
+            var mapTrigger by remember { mutableIntStateOf(0) }
+
+            // ===== [UI VISIBILITY STATES] ================================================================================================
+            var showExportDialog by remember { mutableStateOf(false) }
+            var showOpenDialog by remember { mutableStateOf(false) }
+            var jobName by remember { mutableStateOf("") }
+            var savedFiles by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
+
+            // ===== [LOCATION SENSORS (GPS)] ==============================================================================================
             // Store initial coordinates (Rotunda da Boavista)
             var latitude by remember {
                 mutableDoubleStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
@@ -74,8 +94,6 @@ class MainActivity : ComponentActivity() {
             }
 
             var locationFixed by remember { mutableStateOf(false) }
-
-            var mapTrigger by remember { mutableIntStateOf(0) }
 
             LaunchedEffect(Unit) {
                 getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
@@ -90,6 +108,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // ===== [ORIENTATION SENSORS (COMPASS)] =======================================================================================
             // Azimuth from sensor
             var rawAzimuth by remember { mutableFloatStateOf(0f) }
 
@@ -114,13 +133,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-
             DisposableEffect(Unit) {
                 compass.start()
                 onDispose { compass.stop() }
             }
-
-            val capturedMeasurements = remember { mutableStateListOf<Measurement>()}
             
             val textStyle = TextStyle(
                 fontFamily = FontFamily.Monospace,
@@ -129,11 +145,34 @@ class MainActivity : ComponentActivity() {
                 color = Color.Black
             )
 
-            var showExportDialog by remember { mutableStateOf(false) }
-            var jobName by remember { mutableStateOf("") }
-            val context = LocalContext.current
+            /*val filePickerLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.OpenDocument()
+            ) { uri ->3
+                uri?.let {
+                    try {
+                        context.contentResolver.openInputStream(it)?.use { inputStream ->
+                            val tempFile = File(context.cacheDir, "temp_import.csv")
+                            tempFile.outputStream().use { out -> inputStream.copyTo(out) }
+
+                            val data = CSVManager.importCSV(tempFile)
+
+                            if (data.isNotEmpty()) {
+                                capturedMeasurements.clear()
+                                capturedMeasurements.addAll(data)
+                                Toast.makeText(context, "Projeto Retomado!", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Erro: FIcheiro vazio ou inválido", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } catch (e:Exception) {
+                        Toast.makeText(context, "Erro ao abrir projeto", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }*/
 
             Box(modifier = Modifier.fillMaxSize()) {
+
+                // ===== [MAP VIEW] ========================================================================================================
                 Map(
                     latitude = latitude,
                     longitude = longitude,
@@ -144,6 +183,7 @@ class MainActivity : ComponentActivity() {
                     lineColors = measurementColors
                 )
 
+                // ===== [DATA OVERLAY] ====================================================================================================
                 // LOB (Line of Bearing) column (left column)
                 Column(
                     modifier = Modifier
@@ -228,6 +268,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                // ===== [INTERACTIVE CONTROLS] ============================================================================================
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -288,6 +329,20 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Button(
+                        onClick = {
+                            //filePickerLauncher.launch(arrayOf("*/*"))
+                            savedFiles =  CSVManager.listSavedProjects(context)
+                            showOpenDialog = true
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF00DD)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 2.dp)
+                    ) {
+                        Text("Open")
+                    }
+
+                    Button(
                         onClick = { showExportDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
                         modifier = Modifier
@@ -298,6 +353,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // ===== [DIALOGS & PROJECT MANAGEMENT] ====================================================================================
                 if (showExportDialog) {
                     Dialog(onDismissRequest = { showExportDialog = false }) {
                         Column(
@@ -329,18 +385,73 @@ class MainActivity : ComponentActivity() {
                                 Button(
                                     onClick  = {
                                         if (jobName.isNotBlank()) {
-                                            val path = com.example.radiogoniometryapp.utils.CSVManager.exportCSV(
-                                                context, jobName, capturedMeasurements
-                                            )
-                                            if (path != null) {
+                                            /*val path =*/ CSVManager.exportCSV(context, jobName, capturedMeasurements)
+
+                                            val kmlPath = KMLManager.exportKML(context, jobName, capturedMeasurements)
+
+                                            if (kmlPath != null) {
                                                 Toast.makeText(context, "Saved!", Toast.LENGTH_SHORT).show()
                                             }
+
                                             showExportDialog = false
+
                                         }
                                     }
                                 ) {
                                     Text("Save")
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Dialog to select project
+                if (showOpenDialog) {
+                    Dialog(onDismissRequest = { showOpenDialog = false }) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight(0.7f) // Occupies 70% of the height of the screen
+                                .background(Color.White, shape = RoundedCornerShape(16.dp))
+                                .padding(16.dp)
+                        ) {
+                            Text("Meus Projetos", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            if (savedFiles.isEmpty()) {
+                                Text("Nenhum projeto encontrado.", color = Color.Gray)
+                            }
+
+                            // List of files (with scroll)
+                            LazyColumn(modifier = Modifier.weight(1f)) {
+                                items(savedFiles.size) { index ->
+                                    val file = savedFiles[index]
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp)
+                                            .background(Color(0xFFF0F0F0), RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                val data = CSVManager.importCSV(file)
+                                                capturedMeasurements.clear()
+                                                capturedMeasurements.addAll(data)
+                                                showOpenDialog = false
+                                                Toast.makeText(context, "Retomado: ${file.name}", Toast.LENGTH_SHORT).show()
+                                            }
+                                            .padding(12.dp)
+                                    ) {
+                                        Column {
+                                            Text(file.name, fontWeight = FontWeight.Medium, color = Color.Black)
+                                            Text("${file.length() / 1024} KB", fontSize = 11.sp, color = Color.Gray)
+                                        }
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = { showOpenDialog = false },
+                                modifier = Modifier.align(Alignment.End).padding(top = 10.dp)
+                            ) {
+                                Text("Fechar")
                             }
                         }
                     }
