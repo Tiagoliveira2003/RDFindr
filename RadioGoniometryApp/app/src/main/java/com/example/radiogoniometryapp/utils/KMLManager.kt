@@ -41,7 +41,7 @@ object KMLManager {
             // Origin marker
             kmlContent.append("  <Placemark>\n")
             kmlContent.append("    <name>LOB ${index + 1} Origin</name>\n")
-            kmlContent.append("    <Point><coordinates>${m.lon},${m.lat},0</coordinates><Point>\n")
+            kmlContent.append("    <Point><coordinates>${m.lon},${m.lat},0</coordinates></Point>\n")
             kmlContent.append("  </Placemark>\n")
 
             // Projected line
@@ -62,7 +62,7 @@ object KMLManager {
                 kmlContent.append("    <name>ESTIMATED TARGET</name>\n")
                 kmlContent.append("    <styleUrl>#targetStyle</styleUrl>\n")
                 kmlContent.append("    <Point><coordinates>${estimatedTarget.second},${estimatedTarget.first},0</coordinates></Point>\n")
-                kmlContent.append("  </Placemark\n")
+                kmlContent.append("  </Placemark>\n")
             }
         }
 
@@ -82,13 +82,10 @@ object KMLManager {
         val R = 6371.0 // Earth radius
         val brng = Math.toRadians(azimuth)
         val dR = distKm / R
-
         val lat1 = Math.toRadians(lat)
         val lon1 = Math.toRadians(lon)
-
         val lat2 = asin(sin(lat1) * cos(dR) + cos(lat1) * sin(dR) * cos(brng))
         val lon2 = lon1 + atan2(sin(brng) * sin(dR) * cos(lat1), cos(dR) - sin(lat1) * sin(lat2))
-
         return Pair(Math.toDegrees(lat2), Math.toDegrees(lon2))
     }
 }
