@@ -1,8 +1,6 @@
 package com.example.radiogoniometryapp.ui
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +19,8 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 import kotlin.math.*
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 
 @Composable
 fun Map(
@@ -30,11 +30,15 @@ fun Map(
     showIcon: Boolean,
     mapTrigger: Int,
     measurements: List<Measurement>,
-    lineColors: List<Color>
+    lineColors: List<Color>,
+    modifier: Modifier = Modifier
 ) {
+    // ===== [ MAP CONTEXT & STATE ] ====================================================================================
     val context = LocalContext.current
     val mapState = remember { mutableStateOf<MapView?>(null) }
 
+    // ===== [ MAP ANIMATIONS / EFFECTS ] ===============================================================================
+    // Responds to the "Center" button trigger
     LaunchedEffect(mapTrigger) {
         mapState.value?.let { mapView ->
             val targetPoint = GeoPoint(latitude, longitude)
@@ -43,6 +47,7 @@ fun Map(
         }
     }
 
+    // ===== [ MAP RENDERER (OSMDROID) ] ================================================================================
     // AndroidView allows MapView integration in Compose
     AndroidView(
         factory = { ctx ->
@@ -56,22 +61,22 @@ fun Map(
                 mapState.value = this
             }
         },
-        modifier = Modifier.fillMaxSize(), // Fullscreen
+        modifier = modifier.fillMaxSize(),
         update = { mapView ->
-            // Remove lines and old measurements
+
+            // Remove old lines and measurements
             mapView.overlays.removeIf { it is Polyline }
             mapView.overlays.removeIf { it is Marker }
 
             val lineMarker = ContextCompat.getDrawable(context, R.drawable.line_marker)
 
+            // Render measurements (fixed LOBs)
             measurements.forEachIndexed { index, measurement ->
                 val start = GeoPoint(measurement.lat, measurement.lon)
                 val end = calculateEndPoint(start, measurement.azimuth.toDouble(), 10.0)
 
-                // Gets compose color
+                // Color conversion (Compose -> Android)
                 val composeColor = lineColors[index % lineColors.size]
-
-                // Convert into osmdroid format
                 val androidColor = android.graphics.Color.argb(
                     (composeColor.alpha * 255).toInt(),
                     (composeColor.red * 255).toInt(),
@@ -79,7 +84,7 @@ fun Map(
                     (composeColor.blue * 255).toInt()
                 )
 
-                // Draw line
+                // Draw line (LOB)
                 val frozenLine = Polyline(mapView).apply {
                     setPoints(listOf(start, end))
                     outlinePaint.color = androidColor
@@ -88,27 +93,31 @@ fun Map(
                 mapView.overlays.add(frozenLine)
 
                 // Draw marker at origin
-                val startMarker = Marker(mapView).apply {
-                    position = start
-                    title = "LOB ${index + 1}"
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                    if (lineMarker != null) {
+                if (lineMarker != null) {
+                    val startMarker = Marker(mapView).apply {
+                        position = start
+                        title = "LOB ${index + 1}"
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+
                         val size = 50
-                        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                        val bitmap = createBitmap(size, size)
                         val canvas = Canvas(bitmap)
                         lineMarker.setBounds(0, 0, canvas.width, canvas.height)
                         lineMarker.draw(canvas)
-                        icon = BitmapDrawable(context.resources, bitmap)
+                        icon = bitmap.toDrawable(context.resources)
                         // Marker gets line color
                         icon.setTint(androidColor)
                     }
+                    mapView.overlays.add(startMarker)
                 }
-                mapView.overlays.add(startMarker)
             }
 
+            // Render current position (live LOB)
             if (showIcon) {
                 val currentPoint = GeoPoint(latitude, longitude)
                 val dynamicEnd = calculateEndPoint(currentPoint, azimuth.toDouble(), 10.0)
+
+                // Draw live red line
                 val dynamicLine = Polyline(mapView).apply {
                     setPoints(listOf(currentPoint, dynamicEnd))
                     outlinePaint.color = android.graphics.Color.RED
@@ -116,25 +125,24 @@ fun Map(
                 }
                 mapView.overlays.add(dynamicLine)
 
-                // Update marker
-                val arrowMarker = Marker(mapView).apply {
-                    position = currentPoint
-                    rotation = -azimuth
-                    // Define anchor so the marker does not float when zooming the map
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                // Draw current position icon
+                val currentPositionIcon = ContextCompat.getDrawable(context, R.drawable.baseline_arrow_circle_up_24)
+                if (currentPositionIcon != null) {
+                    val arrowMarker = Marker(mapView).apply {
+                        position = currentPoint
+                        rotation = -azimuth
+                        // Define anchor so the marker does not float when zooming the map
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
 
-                    // Icon logic
-                    val currentPositionIcon = ContextCompat.getDrawable(context, R.drawable.baseline_arrow_circle_up_24)
-                    if (currentPositionIcon != null) {
                         val size = 120
-                        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                        val bitmap = createBitmap(size, size)
                         val canvas = Canvas(bitmap)
                         currentPositionIcon.setBounds(0, 0, canvas.width, canvas.height)
                         currentPositionIcon.draw(canvas)
-                        icon = BitmapDrawable(context.resources, bitmap)
+                        icon = bitmap.toDrawable(context.resources)
                     }
+                    mapView.overlays.add(arrowMarker)
                 }
-                mapView.overlays.add(arrowMarker)
 
             } else {
                 // If the signal is not fixed, removes every marker
@@ -146,6 +154,9 @@ fun Map(
     )
 }
 
+// ===== [ MATHEMATICAL UTILS ] =========================================================================================
+// Calculates a destination point given a start point, an azimuth and a distance
+// Haversine formula approach for geographic coordinates
 fun calculateEndPoint(start: GeoPoint, azimuth: Double, distanceInKm: Double): GeoPoint {
     val radius = 6371.0 // Earth radius in km
     val lat1 = Math.toRadians(start.latitude)

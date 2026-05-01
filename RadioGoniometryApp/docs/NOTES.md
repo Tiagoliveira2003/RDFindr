@@ -33,9 +33,9 @@
 - [x] **Map integration** (OSMDroid).
 - [x] **Sensors**: GPS (FusedLocation) and compass (Magnetometer + Accelerometer).
 - [x] **Azimuth Lines**: Colorful lines (LOBs) towards direction the device is facing.
-- [] **Export Activity**: Export the current mission:
+- [x] **Export Activity**: Export the current mission:
   - [x] **Data Export (CSV)**: Creation of CSV files to save the data of the activity.
-  - [] **Project Export (KML)**: Export the project to Google Earth with LOBs.
+  - [x] **Project Export (KML)**: Export the project to Google Earth with LOBs.
 - [] **UI**: Clean interface:
   - [] **Floating Action Buttons (FABs)**.
   - [] **DropdownMenu**: Export, Open and Clear buttons.
@@ -46,7 +46,7 @@
   - [] Calculation of the intersection point/area (`Triangulation.kt`).
   - [] Show marker of the estimated area.
   - [] Include the target's coordinates in the final CSV.
-- [] **Sensor's Stability**: Implement gyroscope for better precision **(OPTIONAL)**
+- [x] **Sensor's Stability**: Implement gyroscope for better precision **(OPTIONAL)**
 - [] **Documentation**:
   - [] `README.md` with the description of the project.
   - [] `.puml` files with **Sequence Diagrams**
@@ -190,7 +190,7 @@ override fun onSensorChanged(event: SensorEvent) {
 - The LOB moves with increased smoothness.
 - Now the Android can do the math (with the ```R``` and ```I``` matrices) automatically, avoiding axis block errors.
 - Overall characteristics:
-  - **Precision::** High (stable)
+  - **Precision:** High (stable)
   - **Fluidity:** Smooth and continuous
   - **Processing:** Automatic, made by the Android
   - **Reference:** Complete inertial fusion

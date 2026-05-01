@@ -27,14 +27,19 @@ object KMLManager {
         kmlContent.append("<Document>\n")
         kmlContent.append("  <name>$jobName</name>\n")
 
-        // Line style (red)
+        // Line style (blue)
         kmlContent.append("  <Style id=\"lobStyle\">\n")
-        kmlContent.append("    <LineStyle><color>ff0000ff</color><width>3</width></LineStyle>\n")
+        kmlContent.append("    <LineStyle>\n")
+        kmlContent.append("      <color>ffff0000</color>\n") // Light Blue (AABBGGRR)
+        kmlContent.append("      <width>3</width>\n")
+        kmlContent.append("    </LineStyle>\n")
         kmlContent.append("  </Style>\n")
 
-        // Target style (yellow icon)
+        // Target style (red icon)
         kmlContent.append("  <Style id=\"targetStyle\">\n")
-        kmlContent.append("    <IconStyle><color>ff00ffff</color><scale>1.2</scale></IconStyle>\n")
+        kmlContent.append("    <IconStyle>\n")
+        kmlContent.append("      <scale>1.5</scale>\n")
+        kmlContent.append("    </IconStyle>\n")
         kmlContent.append("  </Style>\n")
 
         measurements.forEachIndexed { index, m ->
@@ -45,7 +50,7 @@ object KMLManager {
             kmlContent.append("  </Placemark>\n")
 
             // Projected line
-            val endPoint = calculateEndPoint(m.lat, m.lon, m.azimuth.toDouble(), 5.0)
+            val endPoint = calculateEndPoint(m.lat, m.lon, m.azimuth.toDouble(), 20.0)
             kmlContent.append("  <Placemark>\n")
             kmlContent.append("    <name>LOB ${index + 1} Line</name>\n")
             kmlContent.append("    <styleUrl>#lobStyle</styleUrl>\n")

@@ -37,6 +37,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -52,6 +53,7 @@ import com.google.android.gms.location.LocationServices
 import androidx.core.content.edit
 import com.example.radiogoniometryapp.utils.CSVManager
 import com.example.radiogoniometryapp.utils.KMLManager
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     @SuppressLint("DefaultLocale")
@@ -75,19 +77,23 @@ class MainActivity : ComponentActivity() {
 
         setContent {
 
-            // ===== [APP STATE & PERSISTENCE] =============================================================================================
+            // ===== [ APP STATE & PERSISTENCE ] ===========================================================================================
             val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
             val context = LocalContext.current
             val capturedMeasurements = remember { mutableStateListOf<Measurement>()}
             var mapTrigger by remember { mutableIntStateOf(0) }
+            var currentProjectFile by remember { mutableStateOf<File?>(null) }
 
-            // ===== [UI VISIBILITY STATES] ================================================================================================
+            // ===== [ OPEN/NEW PROJECT ] ==================================================================================================
+            var showWelcomeDialog by remember { mutableStateOf(true) }
+
+            // ===== [ UI VISIBILITY STATES ] ==============================================================================================
             var showExportDialog by remember { mutableStateOf(false) }
             var showOpenDialog by remember { mutableStateOf(false) }
             var jobName by remember { mutableStateOf("") }
-            var savedFiles by remember { mutableStateOf<List<java.io.File>>(emptyList()) }
+            var savedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
 
-            // ===== [LOCATION SENSORS (GPS)] ==============================================================================================
+            // ===== [ LOCATION SENSORS (GPS) ] ============================================================================================
             // Store initial coordinates (Rotunda da Boavista)
             var latitude by remember {
                 mutableDoubleStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
@@ -112,7 +118,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // ===== [ORIENTATION SENSORS (COMPASS)] =======================================================================================
+            // ===== [ ORIENTATION SENSORS (COMPASS) ] =====================================================================================
             // Azimuth from sensor
             var rawAzimuth by remember { mutableFloatStateOf(0f) }
 
@@ -151,6 +157,20 @@ class MainActivity : ComponentActivity() {
                 color = Color.Black
             )
 
+            // Variable for the quick saving the file after editing it
+            val quickSave = {
+                val file = currentProjectFile
+                if (file != null ) {
+                    val name = file.nameWithoutExtension
+                    CSVManager.exportCSV(context, name, capturedMeasurements)
+                    KMLManager.exportKML(context, name, capturedMeasurements)
+                    Toast.makeText(context, "Alterações guardadas!", Toast.LENGTH_SHORT).show()
+                } else {
+                    // If the file isn't yet saved, shows the export dialog
+                    showExportDialog = true
+                }
+            }
+
             /*val filePickerLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.OpenDocument()
             ) { uri ->3
@@ -178,7 +198,7 @@ class MainActivity : ComponentActivity() {
 
             Box(modifier = Modifier.fillMaxSize()) {
 
-                // ===== [MAP VIEW] ========================================================================================================
+                // ===== [ MAP VIEW ] ======================================================================================================
                 Map(
                     latitude = latitude,
                     longitude = longitude,
@@ -186,10 +206,11 @@ class MainActivity : ComponentActivity() {
                     showIcon = locationFixed,
                     mapTrigger = mapTrigger,
                     measurements = capturedMeasurements,
-                    lineColors = measurementColors
+                    lineColors = measurementColors,
+                    modifier = Modifier.blur(if (showWelcomeDialog) 10.dp else 0.dp),
                 )
 
-                // ===== [DATA OVERLAY] ====================================================================================================
+                // ===== [ DATA OVERLAY ] ==================================================================================================
                 // LOB (Line of Bearing) column (left column)
                 Column(
                     modifier = Modifier
@@ -274,7 +295,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // ===== [INTERACTIVE CONTROLS] ============================================================================================
+                // ===== [ INTERACTIVE CONTROLS ] ==========================================================================================
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -349,17 +370,24 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Button(
-                        onClick = { showExportDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        onClick = { quickSave() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor =
+                                if (currentProjectFile != null) {
+                                    Color(0xFF1976D2)
+                                } else {
+                                    Color(0xFF2E7D32)
+                                }
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 2.dp)
                     ) {
-                        Text("Export")
+                        Text(if (currentProjectFile != null) "Save" else "Export")
                     }
                 }
 
-                // ===== [DIALOGS & PROJECT MANAGEMENT] ====================================================================================
+                // ===== [ DIALOGS & PROJECT MANAGEMENT ] ==================================================================================
                 if (showExportDialog) {
                     Dialog(onDismissRequest = { showExportDialog = false }) {
                         Column(
@@ -391,16 +419,16 @@ class MainActivity : ComponentActivity() {
                                 Button(
                                     onClick  = {
                                         if (jobName.isNotBlank()) {
-                                            /*val path =*/ CSVManager.exportCSV(context, jobName, capturedMeasurements)
+                                            // Exportation
+                                            CSVManager.exportCSV(context, jobName, capturedMeasurements)
+                                            KMLManager.exportKML(context, jobName, capturedMeasurements)
 
-                                            val kmlPath = KMLManager.exportKML(context, jobName, capturedMeasurements)
+                                            // Creates the File based on the standard name and directory
+                                            val directory = context.getExternalFilesDir(null)
+                                            currentProjectFile = File(directory, "$jobName.csv")
 
-                                            if (kmlPath != null) {
-                                                Toast.makeText(context, "Saved!", Toast.LENGTH_SHORT).show()
-                                            }
-
+                                            Toast.makeText(context, "'$jobName' exported!", Toast.LENGTH_SHORT).show()
                                             showExportDialog = false
-
                                         }
                                     }
                                 ) {
@@ -440,6 +468,7 @@ class MainActivity : ComponentActivity() {
                                                 val data = CSVManager.importCSV(file)
                                                 capturedMeasurements.clear()
                                                 capturedMeasurements.addAll(data)
+                                                currentProjectFile = file
                                                 showOpenDialog = false
                                                 Toast.makeText(context, "Retomado: ${file.name}", Toast.LENGTH_SHORT).show()
                                             }
@@ -454,10 +483,53 @@ class MainActivity : ComponentActivity() {
                             }
 
                             Button(
-                                onClick = { showOpenDialog = false },
+                                onClick = {
+                                    showOpenDialog = false
+                                    showWelcomeDialog = true
+                                },
                                 modifier = Modifier.align(Alignment.End).padding(top = 10.dp)
                             ) {
                                 Text("Fechar")
+                            }
+                        }
+                    }
+                }
+
+                // Dialog to choose between New Project or Resume Project
+                if (showWelcomeDialog) {
+                    Dialog(
+                        onDismissRequest = { }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .background(Color.White, shape = RoundedCornerShape(16.dp))
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Radiogoniometry App", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    capturedMeasurements.clear()
+                                    showWelcomeDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
+                            ) {
+                                Text("New Project")
+                            }
+
+                            Button(
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    savedFiles = CSVManager.listSavedProjects(context)
+                                    showOpenDialog = true
+                                    showWelcomeDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
+                            ) {
+                                Text("Resume Project")
                             }
                         }
                     }
