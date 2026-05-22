@@ -1,6 +1,8 @@
 package com.example.radiogoniometryapp.utils
 
+import androidx.compose.runtime.mutableStateOf
 import com.example.radiogoniometryapp.model.Measurement
+import org.osmdroid.util.GeoPoint
 import kotlin.math.*
 
 object Triangulation {
@@ -42,10 +44,11 @@ object Triangulation {
 
         // Geometrical validations
         if (sin(alpha1) == 0.0 && sin(alpha2) == 0.0) return null   // Parallel lines: infinite solutions
-        if (sin(alpha1) * sin(alpha2) < 0) return null              // Lines are divergent: ambiguous solution
+        //if (sin(alpha1) * sin(alpha2) < 0) return null              // Lines are divergent: ambiguous solution
 
         // Angle at the apex (vértice) of the target (P3)
         val alpha3 = acos(-cos(alpha1) * cos(alpha2) + sin(alpha1) * sin(alpha2) * cos(dist12))
+        if (abs(sin(alpha1)) < 0.01 || abs(sin(alpha2)) < 0.01) return null
         // Angular distance from P1 towards intersection point
         val dist13 = atan2(sin(dist12) * sin(alpha1) * sin(alpha2), cos(alpha2) + cos(alpha1) * cos(alpha3))
 
@@ -54,6 +57,79 @@ object Triangulation {
         val dLon13 = atan2(sin(brng13) * sin(dist13) * cos(lat1), cos(dist13) - sin(lat1) * sin(lat3))
         val lon3 = lon1 + dLon13
 
+        val distanceKm = dist13 * 6371.0
+
+        if (distanceKm > 20.0) return null
+
         return Pair(Math.toDegrees(lat3), Math.toDegrees(lon3))
+    }
+
+    fun calculateAllIntersections(measurements: List<Measurement>): List<GeoPoint> {
+        val points = mutableListOf<GeoPoint>()
+        if (measurements.size < 3) return points
+
+        // Find all possible intersections
+        for (i in measurements.indices) {
+            for (j in i + 1 until measurements.size) {
+                val intersection = calculateIntersection(listOf(measurements[i], measurements[j]))
+                intersection?.let {
+                    points.add(GeoPoint(it.first, it.second))
+                }
+            }
+        }
+
+        if (points.size > 3) {
+            /*val centerLat = points.map { it.latitude }.average()
+            val centerLon = points.map { it.longitude }.average()
+
+            return points.sortedBy { point ->
+                atan2(point.latitude - centerLat, point.longitude - centerLon)
+            }*/
+            return convexHull(points)
+        }
+
+        return points
+    }
+
+    private fun cross(o: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
+        return (a.longitude - o.longitude) * (b.latitude - o.latitude) -
+                (a.latitude - o.latitude) * (b.longitude - o.longitude)
+    }
+
+    private fun convexHull(points: List<GeoPoint>): List<GeoPoint> {
+        if (points.size <= 3) return points
+
+        val sorted = points.sortedWith(
+            compareBy<GeoPoint> { it.longitude }
+                .thenBy { it.latitude}
+        )
+
+        val lower = mutableListOf<GeoPoint>()
+
+        for (p in sorted) {
+            while (
+                lower.size >= 2 &&
+                cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0
+            ) {
+                lower.removeAt(lower.size - 1)
+            }
+            lower.add(p)
+        }
+
+        val upper = mutableListOf<GeoPoint>()
+
+        for (p in sorted.reversed()) {
+            while (
+                upper.size >= 2 &&
+                cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0
+            ) {
+                upper.removeAt(upper.size - 1)
+            }
+            upper.add(p)
+        }
+        lower.removeAt(lower.size - 1)
+        upper.removeAt(upper.size - 1)
+
+        return lower + upper
     }
 }

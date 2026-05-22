@@ -1,10 +1,13 @@
 package com.example.radiogoniometryapp
 
 import android.annotation.SuppressLint
+import android.location.GnssAntennaInfo
 import com.example.radiogoniometryapp.ui.Map
 import com.example.radiogoniometryapp.location.getCoordinates
 
 import android.os.Bundle
+import android.view.RoundedCorner
+import android.widget.Button
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -83,6 +89,10 @@ class MainActivity : ComponentActivity() {
             val capturedMeasurements = remember { mutableStateListOf<Measurement>()}
             var mapTrigger by remember { mutableIntStateOf(0) }
             var currentProjectFile by remember { mutableStateOf<File?>(null) }
+            var isMenuExpanded by remember { mutableStateOf(false) }
+
+            val deletedMeasurementsCache = remember { mutableStateListOf<Measurement>() }
+            var lastRemovedMeasurement = remember { mutableStateOf<Measurement?>(null) }
 
             // ===== [ OPEN/NEW PROJECT ] ==================================================================================================
             var showWelcomeDialog by remember { mutableStateOf(true) }
@@ -90,10 +100,16 @@ class MainActivity : ComponentActivity() {
             // ===== [ UI VISIBILITY STATES ] ==============================================================================================
             var showExportDialog by remember { mutableStateOf(false) }
             var showOpenDialog by remember { mutableStateOf(false) }
+            var showClearConfirmDialog by remember { mutableStateOf(false) }
             var jobName by remember { mutableStateOf("") }
             var savedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
+            var projectToDelete by remember { mutableStateOf<File?>(null) }
+            var showDeleteConfirm by remember { mutableStateOf(false) }
+            var isDeletionEnabled by remember { mutableStateOf(false) }
 
             // ===== [ LOCATION SENSORS (GPS) ] ============================================================================================
+            var hasCenteredOnStartup by remember { mutableStateOf(false) }
+
             // Store initial coordinates (Rotunda da Boavista)
             var latitude by remember {
                 mutableDoubleStateOf(sharedPrefs.getFloat("last_latitude", 41.15813f).toDouble())
@@ -111,9 +127,14 @@ class MainActivity : ComponentActivity() {
                     longitude = newLongitude
                     locationFixed = true
 
+                    if (!hasCenteredOnStartup) {
+                        mapTrigger++
+                        hasCenteredOnStartup = true
+                    }
+
                     sharedPrefs.edit {
                         putFloat("last_latitude", newLatitude.toFloat())
-                            .putFloat("last_longitude", newLongitude.toFloat())
+                        putFloat("last_longitude", newLongitude.toFloat())
                     }
                 }
             }
@@ -295,40 +316,168 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // ===== [ INTERACTIVE CONTROLS ] ==========================================================================================
+
+                // ===== [ INTERACTIVE CONTROLS: MENU ] ====================================================================================
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = 100.dp, start = 20.dp),
+                    contentAlignment = Alignment.BottomStart
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (isMenuExpanded) {
+                            // "Undo" Button
+                            Button(
+                                onClick = {
+                                    if (deletedMeasurementsCache.isNotEmpty()) {
+                                        capturedMeasurements.addAll(deletedMeasurementsCache)
+                                        deletedMeasurementsCache.clear()
+                                    } else if (lastRemovedMeasurement.value != null) {
+                                        capturedMeasurements.add(lastRemovedMeasurement.value!!)
+                                        lastRemovedMeasurement.value = null
+                                    } else {
+                                        Toast.makeText(context, "No action to undo", Toast.LENGTH_SHORT).show()
+                                    }
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.undo_icon),
+                                    contentDescription = "Undo",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+
+                            // "Open" button
+                            Button(
+                                onClick = {
+                                    savedFiles = CSVManager.listSavedProjects(context)
+                                    isDeletionEnabled = true
+                                    showOpenDialog = true
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFD53B)),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.folder_icon),
+                                    contentDescription = "Open Project",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            // "Save/Export" button
+                            Button(
+                                onClick = {
+                                    quickSave()
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(Color(0xFF7ED76D)),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = if (currentProjectFile != null)
+                                        R.drawable.save_icon
+                                    else
+                                        R.drawable.save_as_icon
+                                    ),
+                                    contentDescription = "Save/Export",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            // "Clear" button
+                            Button(
+                                onClick = {
+                                    if (capturedMeasurements.isNotEmpty()) {
+                                        showClearConfirmDialog = true
+                                    }
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(
+                                    0xFFFF6C6C
+                                )
+                                ),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.clear_icon),
+                                    contentDescription = "Clear All",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        // Menu button
+                        Button(
+                            onClick = { isMenuExpanded  = !isMenuExpanded },
+                            modifier = Modifier
+                                .shadow(elevation = 4.dp, shape = CircleShape)
+                                .size(60.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC0C0C0)),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (isMenuExpanded)
+                                        R.drawable.close_icon
+                                    else
+                                        R.drawable.menu_icon
+                                ),
+                                contentDescription = "Menu Toggle",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            bottom = 50.dp,
-                            start = 10.dp,
-                            end = 10.dp
-                        ),
+                        .padding(bottom = 50.dp, start = 10.dp, end = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Button(
-                        onClick = { capturedMeasurements.clear() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 2.dp)
-                    ) {
-                        Text("Clear")
-                    }
 
                     Button(
                         onClick = {
                             if (capturedMeasurements.isNotEmpty()) {
+                                val lastItem = capturedMeasurements.last()
+                                lastRemovedMeasurement.value = lastItem
                                 capturedMeasurements.removeAt(capturedMeasurements.size - 1)
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 2.dp)
+                        modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
                     ) {
-                        Text("Undo")
+                        Text("Remove")
                     }
 
                     Button(
@@ -338,9 +487,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Blue),
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .padding(horizontal = 2.dp)
+                        modifier = Modifier.weight(1.2f).padding(horizontal = 2.dp)
                     ) {
                         Text ("Draw")
                     }
@@ -348,42 +495,9 @@ class MainActivity : ComponentActivity() {
                     Button(
                         onClick = { mapTrigger++ },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 2.dp)
+                        modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
                     ) {
                         Text("Center")
-                    }
-
-                    Button(
-                        onClick = {
-                            //filePickerLauncher.launch(arrayOf("*/*"))
-                            savedFiles =  CSVManager.listSavedProjects(context)
-                            showOpenDialog = true
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF00DD)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 2.dp)
-                    ) {
-                        Text("Open")
-                    }
-
-                    Button(
-                        onClick = { quickSave() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor =
-                                if (currentProjectFile != null) {
-                                    Color(0xFF1976D2)
-                                } else {
-                                    Color(0xFF2E7D32)
-                                }
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 2.dp)
-                    ) {
-                        Text(if (currentProjectFile != null) "Save" else "Export")
                     }
                 }
 
@@ -439,6 +553,48 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Warning dialog for clear action
+                if (showClearConfirmDialog) {
+                    Dialog(onDismissRequest = { showClearConfirmDialog = false }) {
+                        Column(
+                            modifier = Modifier
+                                .background(Color.White, shape = RoundedCornerShape(16.dp))
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Clean Map?", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("Are you sure you want to erase all measurements?", fontSize = 14.sp, color = Color.DarkGray)
+                            Text("You can revert this action later in the menu.", color = Color.Gray, fontSize = 11.sp)
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Button(
+                                    onClick = { showClearConfirmDialog = false },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                                ) {
+                                    Text("Cancel")
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Button(
+                                    onClick = {
+                                        deletedMeasurementsCache.clear()
+                                        deletedMeasurementsCache.addAll(capturedMeasurements)
+                                        capturedMeasurements.clear()
+
+                                        showClearConfirmDialog = false
+                                        Toast.makeText(context, "Map Cleared!", Toast.LENGTH_SHORT).show()
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                                ) {
+                                    Text("Clear All")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Dialog to select project
                 if (showOpenDialog) {
                     Dialog(onDismissRequest = { showOpenDialog = false }) {
@@ -472,11 +628,27 @@ class MainActivity : ComponentActivity() {
                                                 showOpenDialog = false
                                                 Toast.makeText(context, "Retomado: ${file.name}", Toast.LENGTH_SHORT).show()
                                             }
-                                            .padding(12.dp)
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(file.name, fontWeight = FontWeight.Medium, color = Color.Black)
                                             Text("${file.length() / 1024} KB", fontSize = 11.sp, color = Color.Gray)
+                                        }
+
+                                        if (isDeletionEnabled) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.delete_icon),
+                                                contentDescription = "Delete Project",
+                                                tint = Color.Red,
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clickable {
+                                                        projectToDelete = file
+                                                        showDeleteConfirm = true
+                                                    }
+                                            )
                                         }
                                     }
                                 }
@@ -485,11 +657,59 @@ class MainActivity : ComponentActivity() {
                             Button(
                                 onClick = {
                                     showOpenDialog = false
-                                    showWelcomeDialog = true
+                                    if (!isDeletionEnabled) {
+                                        showWelcomeDialog = true
+                                    }
                                 },
                                 modifier = Modifier.align(Alignment.End).padding(top = 10.dp)
                             ) {
                                 Text("Fechar")
+                            }
+                        }
+                    }
+                }
+
+                if (showDeleteConfirm && projectToDelete != null) {
+                    Dialog(onDismissRequest = { showDeleteConfirm = false }) {
+                        Column(
+                            modifier = Modifier
+                                .background(Color.White, shape = RoundedCornerShape(16.dp))
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("Delete Project?", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("Are you sure you want to delete '${projectToDelete?.name}'?", fontSize = 14.sp)
+                            Text("This action is permanent!", color = Color.Red, fontSize = 12.sp)
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Button(
+                                    onClick = { showDeleteConfirm = false },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                                ) {
+                                    Text("Cancel")
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Button(
+                                    onClick = {
+                                        projectToDelete?.let { file ->
+                                            if (CSVManager.deleteProject(file)) {
+                                                Toast.makeText(context, "Project Deleted", Toast.LENGTH_SHORT).show()
+                                                savedFiles = CSVManager.listSavedProjects(context)
+                                                if (currentProjectFile == file) {
+                                                    currentProjectFile = null
+                                                    capturedMeasurements.clear()
+                                                }
+                                            }
+                                        }
+                                        showDeleteConfirm = false
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                                ) {
+                                    Text("Delete")
+                                }
                             }
                         }
                     }
@@ -524,6 +744,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxWidth(),
                                 onClick = {
                                     savedFiles = CSVManager.listSavedProjects(context)
+                                    isDeletionEnabled = false
                                     showOpenDialog = true
                                     showWelcomeDialog = false
                                 },

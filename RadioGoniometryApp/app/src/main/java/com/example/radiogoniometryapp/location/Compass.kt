@@ -46,6 +46,7 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
             // Radians -> Degrees
             // FloatArray (orientation[0]) -> Double ("java.log.Math" only accepts Double) -> Degrees -> Float (onAzimuthChanges)
             var newAzimuth = Math.toDegrees(orientation[0].toDouble()).toFloat()
+
             // Normalize azimuth to [0, 360]
             newAzimuth = (newAzimuth + 360) % 360
 

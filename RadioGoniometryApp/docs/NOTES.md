@@ -37,13 +37,13 @@
   - [x] **Data Export (CSV)**: Creation of CSV files to save the data of the activity.
   - [x] **Project Export (KML)**: Export the project to Google Earth with LOBs.
 - [] **UI**: Clean interface:
-  - [] **Floating Action Buttons (FABs)**.
+  - [x] **Floating Action Buttons (FABs)**.
   - [] **DropdownMenu**: Export, Open and Clear buttons.
   - [] **Center Position** next to the GPS data.
-  - [] List of **Saved Projects** to resume work.
-  - [] Confirmation message for the **Clear All** button.
+  - [x] List of **Saved Projects** to resume work.
+  - [x] Confirmation message for the **Clear All** button.
 - [] **Automatic Triangulation**:
-  - [] Calculation of the intersection point/area (`Triangulation.kt`).
+  - [x] Calculation of the intersection point/area (`Triangulation.kt`).
   - [] Show marker of the estimated area.
   - [] Include the target's coordinates in the final CSV.
 - [x] **Sensor's Stability**: Implement gyroscope for better precision **(OPTIONAL)**

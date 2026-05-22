@@ -101,4 +101,18 @@ object CSVManager {
         // Lists only ".csv" files
         return directory?.listFiles { file -> file.extension == "csv" }?.toList() ?: emptyList()
     }
+
+    fun deleteProject(file: File): Boolean {
+        return try {
+            val csvDeleted = file.delete()
+
+            val kmlFile = File(file.absolutePath.replace(".csv", ".kml"))
+            if (kmlFile.exists()) kmlFile.delete()
+
+            csvDeleted
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
 }

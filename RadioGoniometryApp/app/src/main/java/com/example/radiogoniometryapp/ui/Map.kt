@@ -21,6 +21,8 @@ import org.osmdroid.views.overlay.Polyline
 import kotlin.math.*
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
+import com.example.radiogoniometryapp.utils.Triangulation
+import org.osmdroid.views.overlay.Polygon
 
 @Composable
 fun Map(
@@ -67,13 +69,14 @@ fun Map(
             // Remove old lines and measurements
             mapView.overlays.removeIf { it is Polyline }
             mapView.overlays.removeIf { it is Marker }
+            mapView.overlays.removeIf { it is Polygon }
 
             val lineMarker = ContextCompat.getDrawable(context, R.drawable.line_marker)
 
             // Render measurements (fixed LOBs)
             measurements.forEachIndexed { index, measurement ->
                 val start = GeoPoint(measurement.lat, measurement.lon)
-                val end = calculateEndPoint(start, measurement.azimuth.toDouble(), 10.0)
+                val end = calculateEndPoint(start, measurement.azimuth.toDouble(), 50.0)
 
                 // Color conversion (Compose -> Android)
                 val composeColor = lineColors[index % lineColors.size]
@@ -112,10 +115,21 @@ fun Map(
                 }
             }
 
+            val intersectionPoints = Triangulation.calculateAllIntersections(measurements)
+
+            if (intersectionPoints.size >= 3) {
+                val polygonArea = Polygon(mapView).apply {
+                    points = intersectionPoints
+                    fillPaint.color = android.graphics.Color.argb(80, 255, 255, 0)
+                    outlinePaint.strokeWidth = 0f
+                }
+                mapView.overlays.add(polygonArea)
+            }
+
             // Render current position (live LOB)
             if (showIcon) {
                 val currentPoint = GeoPoint(latitude, longitude)
-                val dynamicEnd = calculateEndPoint(currentPoint, azimuth.toDouble(), 10.0)
+                val dynamicEnd = calculateEndPoint(currentPoint, azimuth.toDouble(), 50.0)
 
                 // Draw live red line
                 val dynamicLine = Polyline(mapView).apply {
