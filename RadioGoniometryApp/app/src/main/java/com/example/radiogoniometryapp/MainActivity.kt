@@ -458,14 +458,37 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = 50.dp, start = 10.dp, end = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.Bottom
+                        .padding(bottom = 50.dp, end = 10.dp),
+                    contentAlignment = Alignment.BottomEnd
                 ) {
-
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (locationFixed) {
+                                    capturedMeasurements.add(Measurement(latitude, longitude, rawAzimuth))
+                                }
+                            },
+                            modifier = Modifier
+                                .shadow(elevation = 8.dp, shape = CircleShape)
+                                .size(60.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.Blue),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.draw_icon),
+                                contentDescription = "Draw LOB",
+                                tint = Color.White,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
                     Button(
                         onClick = {
                             if (capturedMeasurements.isNotEmpty()) {
@@ -480,17 +503,7 @@ class MainActivity : ComponentActivity() {
                         Text("Remove")
                     }
 
-                    Button(
-                        onClick = {
-                            if (locationFixed) {
-                                capturedMeasurements.add(Measurement(latitude, longitude, rawAzimuth))
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Blue),
-                        modifier = Modifier.weight(1.2f).padding(horizontal = 2.dp)
-                    ) {
-                        Text ("Draw")
-                    }
+
 
                     Button(
                         onClick = { mapTrigger++ },

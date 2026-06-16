@@ -1,5 +1,6 @@
 package com.example.radiogoniometryapp.utils
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import com.example.radiogoniometryapp.model.Measurement
 import org.osmdroid.util.GeoPoint
@@ -65,38 +66,43 @@ object Triangulation {
     }
 
     fun calculateAllIntersections(measurements: List<Measurement>): List<GeoPoint> {
-        val points = mutableListOf<GeoPoint>()
-        if (measurements.size < 3) return points
+        val intersections = mutableListOf<GeoPoint>()
+
+        if (measurements.size < 3)
+            return intersections
 
         // Find all possible intersections
         for (i in measurements.indices) {
             for (j in i + 1 until measurements.size) {
-                val intersection = calculateIntersection(listOf(measurements[i], measurements[j]))
-                intersection?.let {
-                    points.add(GeoPoint(it.first, it.second))
+                val point = calculateIntersection(listOf(measurements[i], measurements[j]))
+                point?.let {
+                    intersections.add(GeoPoint(it.first, it.second))
                 }
             }
         }
 
-        if (points.size > 3) {
-            /*val centerLat = points.map { it.latitude }.average()
-            val centerLon = points.map { it.longitude }.average()
-
-            return points.sortedBy { point ->
-                atan2(point.latitude - centerLat, point.longitude - centerLon)
-            }*/
+        /*if (points.size > 3) {
             return convexHull(points)
+        }*/
+
+        Log.d("TRIANGULATION", "Found ${intersections.size} intersections")
+
+        intersections.forEachIndexed { index, point ->
+            Log.d(
+                "TRIANGULATION",
+                "Intersection $index -> ${point.latitude}, ${point.longitude}"
+            )
         }
 
-        return points
+        return sortPolygon(intersections)
     }
 
-    private fun cross(o: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
+    /*private fun cross(o: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
         return (a.longitude - o.longitude) * (b.latitude - o.latitude) -
                 (a.latitude - o.latitude) * (b.longitude - o.longitude)
-    }
+    }*/
 
-    private fun convexHull(points: List<GeoPoint>): List<GeoPoint> {
+    /*private fun convexHull(points: List<GeoPoint>): List<GeoPoint> {
         if (points.size <= 3) return points
 
         val sorted = points.sortedWith(
@@ -131,5 +137,18 @@ object Triangulation {
         upper.removeAt(upper.size - 1)
 
         return lower + upper
+    }*/
+
+    private fun sortPolygon(points: List<GeoPoint>): List<GeoPoint> {
+        if (points.size < 3)
+            return points
+
+        val centerLat = points.map { it.latitude }.average()
+
+        val centerLon = points.map { it.longitude }.average()
+
+        return points.sortedBy {
+            atan2(it.latitude - centerLat, it.longitude - centerLon)
+        }
     }
 }

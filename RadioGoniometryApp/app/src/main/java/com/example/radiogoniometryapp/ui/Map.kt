@@ -120,8 +120,9 @@ fun Map(
             if (intersectionPoints.size >= 3) {
                 val polygonArea = Polygon(mapView).apply {
                     points = intersectionPoints
-                    fillPaint.color = android.graphics.Color.argb(80, 255, 255, 0)
-                    outlinePaint.strokeWidth = 0f
+                    fillPaint.color = android.graphics.Color.argb(120, 255, 193, 7)
+                    outlinePaint.color = android.graphics.Color.argb(180, 255, 193, 7)
+                    outlinePaint.strokeWidth = 3f
                 }
                 mapView.overlays.add(polygonArea)
             }
