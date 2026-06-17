@@ -81,10 +81,6 @@ object Triangulation {
             }
         }
 
-        /*if (points.size > 3) {
-            return convexHull(points)
-        }*/
-
         Log.d("TRIANGULATION", "Found ${intersections.size} intersections")
 
         intersections.forEachIndexed { index, point ->
@@ -96,48 +92,6 @@ object Triangulation {
 
         return sortPolygon(intersections)
     }
-
-    /*private fun cross(o: GeoPoint, a: GeoPoint, b: GeoPoint): Double {
-        return (a.longitude - o.longitude) * (b.latitude - o.latitude) -
-                (a.latitude - o.latitude) * (b.longitude - o.longitude)
-    }*/
-
-    /*private fun convexHull(points: List<GeoPoint>): List<GeoPoint> {
-        if (points.size <= 3) return points
-
-        val sorted = points.sortedWith(
-            compareBy<GeoPoint> { it.longitude }
-                .thenBy { it.latitude}
-        )
-
-        val lower = mutableListOf<GeoPoint>()
-
-        for (p in sorted) {
-            while (
-                lower.size >= 2 &&
-                cross(lower[lower.size - 2], lower[lower.size - 1], p) <= 0
-            ) {
-                lower.removeAt(lower.size - 1)
-            }
-            lower.add(p)
-        }
-
-        val upper = mutableListOf<GeoPoint>()
-
-        for (p in sorted.reversed()) {
-            while (
-                upper.size >= 2 &&
-                cross(upper[upper.size - 2], upper[upper.size - 1], p) <= 0
-            ) {
-                upper.removeAt(upper.size - 1)
-            }
-            upper.add(p)
-        }
-        lower.removeAt(lower.size - 1)
-        upper.removeAt(upper.size - 1)
-
-        return lower + upper
-    }*/
 
     private fun sortPolygon(points: List<GeoPoint>): List<GeoPoint> {
         if (points.size < 3)

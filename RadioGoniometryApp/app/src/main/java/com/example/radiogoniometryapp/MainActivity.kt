@@ -1,13 +1,10 @@
 package com.example.radiogoniometryapp
 
 import android.annotation.SuppressLint
-import android.location.GnssAntennaInfo
 import com.example.radiogoniometryapp.ui.Map
 import com.example.radiogoniometryapp.location.getCoordinates
 
 import android.os.Bundle
-import android.view.RoundedCorner
-import android.widget.Button
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -42,7 +39,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -321,7 +317,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = 100.dp, start = 20.dp),
+                        .padding(bottom = 50.dp, start = 20.dp),
                     contentAlignment = Alignment.BottomStart
                 ) {
                     Column(
@@ -356,6 +352,31 @@ class MainActivity : ComponentActivity() {
                                     tint = Color.White,
                                     modifier = Modifier.size(25.dp)
                                 )
+                            }
+
+                            Button(
+                                onClick = {
+                                    capturedMeasurements.clear()
+
+                                    // Observador 1 (baixo) — aponta para norte/noroeste
+                                    capturedMeasurements.add(Measurement(41.166054, -8.642372, 340f))
+
+                                    // Observador 2 (esquerda) — aponta para este/sudeste
+                                    capturedMeasurements.add(Measurement(41.182228, -8.657275, 90f))
+
+                                    // Observador 3 (direita) — aponta para oeste/sudoeste
+                                    capturedMeasurements.add(Measurement(41.185351, -8.634294, 210f))
+
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.Magenta),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text("T", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             }
 
                             // "Open" button
@@ -425,7 +446,7 @@ class MainActivity : ComponentActivity() {
                                 contentPadding = PaddingValues(0.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(id = R.drawable.clear_icon),
+                                    painter = painterResource(id = R.drawable.clear_project_icon),
                                     contentDescription = "Clear All",
                                     tint = Color.White,
                                     modifier = Modifier.size(20.dp)
@@ -461,13 +482,53 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = 50.dp, end = 10.dp),
+                        .padding(bottom = 50.dp, end = 20.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Button(
+                            onClick = { mapTrigger++ },
+                            modifier = Modifier
+                                .shadow(elevation = 8.dp, shape = CircleShape)
+                                .size(40.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.center_map_icon),
+                                contentDescription = "Center Map to Current Position",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                if (capturedMeasurements.isNotEmpty()) {
+                                    val lastItem = capturedMeasurements.last()
+                                    lastRemovedMeasurement.value = lastItem
+                                    capturedMeasurements.removeAt(capturedMeasurements.size - 1)
+                                    Toast.makeText(context, "LOB removed. You can revert this action on the left controls.", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier
+                                .shadow(elevation = 8.dp, shape = CircleShape)
+                                .size(40.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.erase_lob_icon),
+                                contentDescription = "Erase LOB",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
                         Button(
                             onClick = {
                                 if (locationFixed) {
@@ -485,32 +546,9 @@ class MainActivity : ComponentActivity() {
                                 painter = painterResource(id = R.drawable.draw_icon),
                                 contentDescription = "Draw LOB",
                                 tint = Color.White,
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(28.dp)
                             )
                         }
-                    }
-                    Button(
-                        onClick = {
-                            if (capturedMeasurements.isNotEmpty()) {
-                                val lastItem = capturedMeasurements.last()
-                                lastRemovedMeasurement.value = lastItem
-                                capturedMeasurements.removeAt(capturedMeasurements.size - 1)
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                        modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
-                    ) {
-                        Text("Remove")
-                    }
-
-
-
-                    Button(
-                        onClick = { mapTrigger++ },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
-                        modifier = Modifier.weight(1f).padding(horizontal = 2.dp)
-                    ) {
-                        Text("Center")
                     }
                 }
 
@@ -652,7 +690,7 @@ class MainActivity : ComponentActivity() {
 
                                         if (isDeletionEnabled) {
                                             Icon(
-                                                painter = painterResource(R.drawable.delete_icon),
+                                                painter = painterResource(R.drawable.delete_project_icon),
                                                 contentDescription = "Delete Project",
                                                 tint = Color.Red,
                                                 modifier = Modifier
