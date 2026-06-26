@@ -1,6 +1,9 @@
 package com.example.radiogoniometryapp
 
 import android.annotation.SuppressLint
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import com.example.radiogoniometryapp.ui.Map
 import com.example.radiogoniometryapp.location.getCoordinates
 
@@ -39,8 +42,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -83,6 +89,7 @@ class MainActivity : ComponentActivity() {
             val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
             val context = LocalContext.current
             val capturedMeasurements = remember { mutableStateListOf<Measurement>()}
+            var selectedMeasurement by remember { mutableStateOf<Measurement?>(null)}
             var mapTrigger by remember { mutableIntStateOf(0) }
             var currentProjectFile by remember { mutableStateOf<File?>(null) }
             var isMenuExpanded by remember { mutableStateOf(false) }
@@ -97,6 +104,8 @@ class MainActivity : ComponentActivity() {
             var showExportDialog by remember { mutableStateOf(false) }
             var showOpenDialog by remember { mutableStateOf(false) }
             var showClearConfirmDialog by remember { mutableStateOf(false) }
+            var showCloseProjectConfirmDialog by remember { mutableStateOf(false) }
+            var lastSavedMeasurementsCount by remember { mutableIntStateOf(0) }
             var jobName by remember { mutableStateOf("") }
             var savedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
             var projectToDelete by remember { mutableStateOf<File?>(null) }
@@ -181,7 +190,8 @@ class MainActivity : ComponentActivity() {
                     val name = file.nameWithoutExtension
                     CSVManager.exportCSV(context, name, capturedMeasurements)
                     KMLManager.exportKML(context, name, capturedMeasurements)
-                    Toast.makeText(context, "Alterações guardadas!", Toast.LENGTH_SHORT).show()
+                    lastSavedMeasurementsCount = capturedMeasurements.size
+                    Toast.makeText(context, "Changes saved!", Toast.LENGTH_SHORT).show()
                 } else {
                     // If the file isn't yet saved, shows the export dialog
                     showExportDialog = true
@@ -224,92 +234,168 @@ class MainActivity : ComponentActivity() {
                     mapTrigger = mapTrigger,
                     measurements = capturedMeasurements,
                     lineColors = measurementColors,
+                    selectedMeasurement = selectedMeasurement,
+                    onMeasurementSelected = { selectedMeasurement = it },
                     modifier = Modifier.blur(if (showWelcomeDialog) 10.dp else 0.dp),
                 )
 
                 // ===== [ DATA OVERLAY ] ==================================================================================================
-                // LOB (Line of Bearing) column (left column)
+                // Left side
                 Column(
                     modifier = Modifier
                         .padding(16.dp)
-                        .align(Alignment.TopStart)
-                        .background(
-                            color = Color(0xFFF3F3F3).copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(8.dp)
+                        .align(Alignment.TopStart),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "Measurements:",
-                        style = textStyle.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
-                        )
-                    )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (capturedMeasurements.isEmpty()) {
-                        Text(
-                            text = "Start Measuring",
-                            style = textStyle.copy(color = Color.Gray)
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .shadow(elevation = 6.dp, shape = RoundedCornerShape(8.dp))
+                                .background(color = Color(0xFFF3F3F3).copy(alpha = 0.8f), shape = RoundedCornerShape(8.dp))
                         )
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
+                        ) {
+
+                            // LOB (Line of Bearing) column
+                            Column(
+                                modifier = Modifier.padding(10.dp)
+                            ) {
+                                Text(
+                                    text = "Measurements:",
+                                    style = textStyle.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 14.sp
+                                    )
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                if (capturedMeasurements.isEmpty()) {
+                                    Text(
+                                        text = "Start Measuring",
+                                        style = textStyle.copy(color = Color.Gray)
+                                    )
+                                }
+
+                                // Show list of captured measurements
+                                capturedMeasurements.forEachIndexed { index, measurement ->
+                                    val color = measurementColors[index % measurementColors.size]
+                                    Text(
+                                        text = "LOB ${index + 1}: ${String.format("%.1f", measurement.azimuth)}º",
+                                        color = color,
+                                        style = textStyle
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                }
+                            }
+                        }
                     }
 
-                    // Show list of captured measurements
-                    capturedMeasurements.forEachIndexed { index, measurement ->
-                        val color = measurementColors[index % measurementColors.size]
-                        Text(
-                            text = "LOB ${index + 1}: ${String.format("%.1f", measurement.azimuth)}º",
-                            color = color,
-                            style = textStyle
-                                /*shadow = Shadow(
-                                    color = Color.Black.copy(alpha = 0.6f),
-                                    offset = Offset(1f, 1f),
-                                    blurRadius = 1f
-                                )*/
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
+
+                    // Selected measurement info
+                    if (selectedMeasurement != null) {
+                        val currentLob = selectedMeasurement!!
+                        val lobIndex = capturedMeasurements.indexOf(currentLob)
+                        val titleColor = if (lobIndex != -1) measurementColors[lobIndex % measurementColors.size] else Color.Red
+
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .shadow(elevation = 6.dp, shape = RoundedCornerShape(8.dp))
+                                    .background(color = Color(0xFFF3F3F3).copy(alpha = 0.8f), shape = RoundedCornerShape(8.dp))
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp)
+                                ) {
+                                    Text(
+                                        text = if (lobIndex != -1) "Selected LOB ${lobIndex + 1}:" else "Selected LOB:",
+                                        style = textStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = titleColor)
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Text(
+                                        text = "Lat: ${String.format("%.5f", currentLob.lat)}",
+                                        style = textStyle.copy(color = Color.DarkGray)
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    Text(
+                                        text = "Lon: ${String.format("%.5f", currentLob.lon)}",
+                                        style = textStyle.copy(color = Color.DarkGray)
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    Text(
+                                        text = "Az: ${String.format("%.5f", currentLob.azimuth)}º",
+                                        style = textStyle.copy(color = titleColor)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
                 // Position column (right column)
-                Column(
+                Box(
                     modifier = Modifier
                         .padding(16.dp)
                         .align(Alignment.TopEnd)
-                        .background(
-                            color = Color(0xFFF3F3F3).copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .padding(10.dp),
-                    horizontalAlignment = Alignment.End
                 ) {
-                    Text(
-                        text = "Current Position:",
-                        style = textStyle.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Lat: ${String.format("%.5f", latitude)}",
-                        style = textStyle.copy(color = Color.Gray)
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shadow(elevation = 6.dp, shape = RoundedCornerShape(8.dp))
+                            .background(color = Color(0xFFF3F3F3).copy(alpha = 0.8f), shape = RoundedCornerShape(8.dp))
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
 
-                    Text(
-                        text = "Lon: ${String.format("%.5f", longitude)}",
-                        style = textStyle.copy(color = Color.Gray)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = "Current Position:",
+                                style = textStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Az: ${String.format("%.1f", rawAzimuth)}º",
-                        style = textStyle.copy(color = Color.Red)
-                    )
+                            Text(
+                                text = "Lat: ${String.format("%.5f", latitude)}",
+                                style = textStyle.copy(color = Color.Gray)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Text(
+                                text = "Lon: ${String.format("%.5f", longitude)}",
+                                style = textStyle.copy(color = Color.Gray)
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Text(
+                                text = "Az: ${String.format("%.1f", rawAzimuth)}º",
+                                style = textStyle.copy(color = Color.Red)
+                            )
+                        }
+
+                    }
                 }
 
 
@@ -325,6 +411,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (isMenuExpanded) {
+
                             // "Undo" Button
                             Button(
                                 onClick = {
@@ -354,6 +441,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            // Test Button
                             Button(
                                 onClick = {
                                     capturedMeasurements.clear()
@@ -427,6 +515,40 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            // Close project button
+                            Button(
+                                onClick = {
+                                    val hasUnsavedChanges = capturedMeasurements.size != lastSavedMeasurementsCount ||
+                                                            (currentProjectFile == null && capturedMeasurements.isNotEmpty())
+
+                                    if (hasUnsavedChanges) {
+                                        showCloseProjectConfirmDialog = true
+                                    } else {
+                                        capturedMeasurements.clear()
+                                        deletedMeasurementsCache.clear()
+                                        lastRemovedMeasurement.value = null
+                                        currentProjectFile = null
+                                        jobName = ""
+                                        lastSavedMeasurementsCount = 0
+                                        showWelcomeDialog = true
+                                    }
+                                    isMenuExpanded = false
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 4.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF313969)),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.close_project_icon),
+                                    contentDescription = "Close Project",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
                             // "Clear" button
                             Button(
                                 onClick = {
@@ -439,10 +561,7 @@ class MainActivity : ComponentActivity() {
                                     .shadow(elevation = 4.dp, shape = CircleShape)
                                     .size(40.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(
-                                    0xFFFF6C6C
-                                )
-                                ),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6C6C)),
                                 contentPadding = PaddingValues(0.dp)
                             ) {
                                 Icon(
@@ -479,6 +598,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // ===== [ INTERACTIVE CONTROLS: ACTIONS ]
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -489,6 +609,33 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (selectedMeasurement != null) {
+                            Button(
+                                onClick = {
+                                    if (capturedMeasurements.isNotEmpty()) {
+                                        val itemToRemove = selectedMeasurement!!
+                                        lastRemovedMeasurement.value = itemToRemove
+                                        capturedMeasurements.remove(itemToRemove)
+                                        selectedMeasurement = null
+                                        Toast.makeText(context, "LOB removed. You can revert this action on the left controls.", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                modifier = Modifier
+                                    .shadow(elevation = 8.dp, shape = CircleShape)
+                                    .size(40.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.erase_lob_icon),
+                                    contentDescription = "Erase LOB",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
                         Button(
                             onClick = { mapTrigger++ },
                             modifier = Modifier
@@ -500,30 +647,6 @@ class MainActivity : ComponentActivity() {
                             Icon(
                                 painter = painterResource(id = R.drawable.center_map_icon),
                                 contentDescription = "Center Map to Current Position",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                if (capturedMeasurements.isNotEmpty()) {
-                                    val lastItem = capturedMeasurements.last()
-                                    lastRemovedMeasurement.value = lastItem
-                                    capturedMeasurements.removeAt(capturedMeasurements.size - 1)
-                                    Toast.makeText(context, "LOB removed. You can revert this action on the left controls.", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier
-                                .shadow(elevation = 8.dp, shape = CircleShape)
-                                .size(40.dp),
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.erase_lob_icon),
-                                contentDescription = "Erase LOB",
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -553,6 +676,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // ===== [ DIALOGS & PROJECT MANAGEMENT ] ==================================================================================
+                // Dialog to save project
                 if (showExportDialog) {
                     Dialog(onDismissRequest = { showExportDialog = false }) {
                         Column(
@@ -592,6 +716,8 @@ class MainActivity : ComponentActivity() {
                                             val directory = context.getExternalFilesDir(null)
                                             currentProjectFile = File(directory, "$jobName.csv")
 
+                                            lastSavedMeasurementsCount = capturedMeasurements.size
+
                                             Toast.makeText(context, "'$jobName' exported!", Toast.LENGTH_SHORT).show()
                                             showExportDialog = false
                                         }
@@ -604,7 +730,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Warning dialog for clear action
+                // Dialog to confirm the deletion of all measurements of a project
                 if (showClearConfirmDialog) {
                     Dialog(onDismissRequest = { showClearConfirmDialog = false }) {
                         Column(
@@ -646,6 +772,50 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                if (showCloseProjectConfirmDialog) {
+                    Dialog(onDismissRequest = { showCloseProjectConfirmDialog = false }) {
+                        Column(
+                            modifier = Modifier
+                                .background(Color.White, shape= RoundedCornerShape(16.dp))
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                            Text("Close Project?", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.Black)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("You have unsaved changes. Are you sure you want to close the project?", fontSize = 14.sp, color = Color.DarkGray)
+                            Text("Your unsaved changes will be lost permanently.", fontSize = 11.sp, color = Color.Gray)
+
+                            Spacer(modifier = Modifier.height(20.dp))
+
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Button(
+                                    onClick = { showCloseProjectConfirmDialog = false },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Gray)
+                                ) {
+                                    Text("Cancel")
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = {
+                                        capturedMeasurements.clear()
+                                        deletedMeasurementsCache.clear()
+                                        lastRemovedMeasurement.value = null
+                                        currentProjectFile = null
+                                        jobName = ""
+                                        lastSavedMeasurementsCount = 0
+
+                                        showCloseProjectConfirmDialog = false
+                                        showWelcomeDialog = true
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6C6C))
+                                ) {
+                                    Text("Close Project")
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Dialog to select project
                 if (showOpenDialog) {
                     Dialog(onDismissRequest = { showOpenDialog = false }) {
@@ -676,6 +846,8 @@ class MainActivity : ComponentActivity() {
                                                 capturedMeasurements.clear()
                                                 capturedMeasurements.addAll(data)
                                                 currentProjectFile = file
+                                                lastSavedMeasurementsCount = data.size
+                                                jobName = file.nameWithoutExtension
                                                 showOpenDialog = false
                                                 Toast.makeText(context, "Retomado: ${file.name}", Toast.LENGTH_SHORT).show()
                                             }
@@ -720,6 +892,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Dialog to confirm project deletion
                 if (showDeleteConfirm && projectToDelete != null) {
                     Dialog(onDismissRequest = { showDeleteConfirm = false }) {
                         Column(
@@ -766,7 +939,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Dialog to choose between New Project or Resume Project
+                // Dialog to choose between "New Project" or "Resume Project"
                 if (showWelcomeDialog) {
                     Dialog(
                         onDismissRequest = { }

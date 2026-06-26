@@ -44,12 +44,12 @@ object Triangulation {
         val alpha2 = (brng21 - brng23 + PI) % (2 * PI) - PI
 
         // Geometrical validations
-        if (sin(alpha1) == 0.0 && sin(alpha2) == 0.0) return null   // Parallel lines: infinite solutions
-        //if (sin(alpha1) * sin(alpha2) < 0) return null              // Lines are divergent: ambiguous solution
+        //if (sin(alpha1) == 0.0 && sin(alpha2) == 0.0) return null   // Parallel lines: infinite solutions
+        if (abs(sin(alpha1)) < 0.005 || abs(sin(alpha2)) < 0.005) return null
+        if (sin(alpha1) * sin(alpha2) < 0) return null              // Lines are divergent: ambiguous solution
 
         // Angle at the apex (vértice) of the target (P3)
         val alpha3 = acos(-cos(alpha1) * cos(alpha2) + sin(alpha1) * sin(alpha2) * cos(dist12))
-        if (abs(sin(alpha1)) < 0.01 || abs(sin(alpha2)) < 0.01) return null
         // Angular distance from P1 towards intersection point
         val dist13 = atan2(sin(dist12) * sin(alpha1) * sin(alpha2), cos(alpha2) + cos(alpha1) * cos(alpha3))
 
@@ -57,6 +57,7 @@ object Triangulation {
         val lat3 = asin(sin(lat1) * cos(dist13) + cos(lat1) * sin(dist13) * cos(brng13))
         val dLon13 = atan2(sin(brng13) * sin(dist13) * cos(lat1), cos(dist13) - sin(lat1) * sin(lat3))
         val lon3 = lon1 + dLon13
+        if (dist13 < 0.0) return null
 
         val distanceKm = dist13 * 6371.0
 
@@ -68,7 +69,7 @@ object Triangulation {
     fun calculateAllIntersections(measurements: List<Measurement>): List<GeoPoint> {
         val intersections = mutableListOf<GeoPoint>()
 
-        if (measurements.size < 3)
+        if (measurements.size < 2)
             return intersections
 
         // Find all possible intersections
@@ -91,6 +92,15 @@ object Triangulation {
         }
 
         return sortPolygon(intersections)
+    }
+
+    fun calculateGeometricCenter(points: List<GeoPoint>): GeoPoint? {
+        if (points.isEmpty()) return null
+
+        val avgLat = points.map { it.latitude }.average()
+        val avgLon = points.map { it.longitude }.average()
+
+        return GeoPoint(avgLat, avgLon)
     }
 
     private fun sortPolygon(points: List<GeoPoint>): List<GeoPoint> {
