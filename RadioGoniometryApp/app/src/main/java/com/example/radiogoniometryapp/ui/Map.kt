@@ -1,15 +1,18 @@
 package com.example.radiogoniometryapp.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -222,7 +225,7 @@ fun Map(
 
                     // Internal/core circle
                     val centerCorePaint = Paint().apply {
-                        color = android.graphics.Color.argb(70, 0, 120,  255)
+                        color = android.graphics.Color.argb(70, 0, 120, 255)
                         style = Paint.Style.FILL
                         isAntiAlias = true
                     }
@@ -235,43 +238,139 @@ fun Map(
                 mapView.overlays.add(centerMarker)
             }
 
+            val directionPaint = Color(0xFF60B8F3)
+            val directionColor = directionPaint.toArgb()
+
             // Render current position (live LOB)
             if (showIcon) {
                 val currentPoint = GeoPoint(latitude, longitude)
-                val dynamicEnd = calculateEndPoint(currentPoint, azimuth.toDouble(), 50.0)
+                val displayedAzimuth = azimuth.toDouble()
+                val lineStart = calculateEndPoint(currentPoint, displayedAzimuth, 0.0075)
+                val dynamicEnd = calculateEndPoint(currentPoint, displayedAzimuth, 50.0)
 
                 // Draw live red line
                 val dynamicLine = Polyline(mapView).apply {
-                    setPoints(listOf(currentPoint, dynamicEnd))
-                    outlinePaint.color = android.graphics.Color.RED
-                    outlinePaint.strokeWidth = 8f
+                    setPoints(listOf(lineStart, dynamicEnd))
+                    outlinePaint.color = directionColor
+                    outlinePaint.strokeWidth = 5f
+                    outlinePaint.isAntiAlias = true
+                    outlinePaint.strokeCap = Paint.Cap.ROUND
+                    outlinePaint.strokeJoin = Paint.Join.ROUND
                 }
                 mapView.overlays.add(dynamicLine)
 
                 // Draw current position icon
-                val currentPositionIcon = ContextCompat.getDrawable(context, R.drawable.baseline_arrow_circle_up_24)
-                if (currentPositionIcon != null) {
-                    val arrowMarker = Marker(mapView).apply {
-                        position = currentPoint
-                        rotation = -azimuth
-                        // Define anchor so the marker does not float when zooming the map
-                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                val arrowMarker = createCurrentPositionMarker(
+                    mapView = mapView,
+                    context = context,
+                    position = currentPoint,
+                    azimuth = azimuth,
+                    directionColor = directionColor
+                )
 
-                        val size = 120
-                        val bitmap = createBitmap(size, size)
-                        val canvas = Canvas(bitmap)
-                        currentPositionIcon.setBounds(0, 0, canvas.width, canvas.height)
-                        currentPositionIcon.draw(canvas)
-                        icon = bitmap.toDrawable(context.resources)
-                    }
-                    mapView.overlays.add(arrowMarker)
-                }
+                mapView.overlays.add(arrowMarker)
             }
 
             // Force visual update
             mapView.invalidate()
         }
     )
+}
+
+private const val MARKER_SIZE_DP = 42
+private const val ICON_SCALE = 1.08f
+private const val CIRCLE_RADIUS_FACTOR = 0.38f
+
+private fun createCurrentPositionMarker(
+    mapView: MapView,
+    context: Context,
+    position: GeoPoint,
+    azimuth: Float,
+    directionColor: Int
+): Marker {
+
+    val currentPositionIcon = ContextCompat.getDrawable(context, R.drawable.position_icon)!!
+
+    currentPositionIcon.setTint(android.graphics.Color.WHITE)
+
+    return Marker(mapView).apply {
+
+        this.position = position
+        rotation = -azimuth
+
+        val density = context.resources.displayMetrics.density
+
+        val size = (MARKER_SIZE_DP * density).toInt()
+
+        val iconSize = (size * ICON_SCALE).toInt()
+
+        val shadowPadding = (8 * density).toInt()
+
+        val bitmap = createBitmap(
+            size + shadowPadding * 2,
+            size + shadowPadding * 2
+        )
+
+        val canvas = Canvas(bitmap)
+
+        val centerX = bitmap.width / 2f
+        val centerY = bitmap.height / 2f
+
+        setAnchor(
+            centerX / bitmap.width.toFloat(),
+            centerY / bitmap.height.toFloat()
+        )
+
+        // Shadow
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = directionColor
+            style = Paint.Style.FILL
+
+            setShadowLayer(
+                18f,
+                0f,
+                6f,
+                android.graphics.Color.argb(100, 0, 0, 0)
+            )
+        }
+
+        canvas.drawFilter = null
+
+        canvas.drawCircle(
+            centerX,
+            centerY,
+            size * CIRCLE_RADIUS_FACTOR,
+            shadowPaint
+        )
+
+        // Blue circle
+        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = directionColor
+            style = Paint.Style.FILL
+        }
+
+        canvas.drawCircle(
+            centerX,
+            centerY,
+            size * CIRCLE_RADIUS_FACTOR,
+            circlePaint
+        )
+
+        val left = (centerX - iconSize / 2f).toInt()
+        val top  = (centerY - iconSize / 2f).toInt()
+
+        // Icon
+        currentPositionIcon.setBounds(
+            left,
+            top,
+            left + iconSize,
+            top + iconSize
+        )
+
+        currentPositionIcon.draw(canvas)
+
+        icon = bitmap.toDrawable(context.resources)
+    }
 }
 
 // ===== [ MATHEMATICAL UTILS ] =========================================================================================

@@ -1,9 +1,6 @@
 package com.example.radiogoniometryapp
 
 import android.annotation.SuppressLint
-import android.graphics.RenderEffect
-import android.graphics.Shader
-import android.os.Build
 import com.example.radiogoniometryapp.ui.Map
 import com.example.radiogoniometryapp.location.getCoordinates
 
@@ -45,8 +42,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -55,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiogoniometryapp.location.Compass
 import com.example.radiogoniometryapp.model.Measurement
 import com.google.android.gms.location.LocationServices
@@ -247,7 +243,6 @@ class MainActivity : ComponentActivity() {
                         .align(Alignment.TopStart),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-
                     Box {
                         Box(
                             modifier = Modifier
@@ -264,22 +259,27 @@ class MainActivity : ComponentActivity() {
 
                             // LOB (Line of Bearing) column
                             Column(
-                                modifier = Modifier.padding(10.dp)
+                                modifier = Modifier.padding(12.dp)
                             ) {
                                 Text(
                                     text = "Measurements:",
                                     style = textStyle.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 14.sp
+                                        fontSize = 17.sp,
+                                        lineHeight = 22.sp
                                     )
                                 )
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
 
                                 if (capturedMeasurements.isEmpty()) {
                                     Text(
                                         text = "Start Measuring",
-                                        style = textStyle.copy(color = Color.Gray)
+                                        style = textStyle.copy(
+                                            color = Color.Gray,
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     )
                                 }
 
@@ -287,16 +287,18 @@ class MainActivity : ComponentActivity() {
                                 capturedMeasurements.forEachIndexed { index, measurement ->
                                     val color = measurementColors[index % measurementColors.size]
                                     Text(
-                                        text = "LOB ${index + 1}: ${String.format("%.1f", measurement.azimuth)}º",
+                                        text = "LOB ${index + 1}: ${String.format("%.1f", ((measurement.azimuth % 360f) + 360f) % 360f)}º",
                                         color = color,
-                                        style = textStyle
+                                        style = textStyle.copy(
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                 }
                             }
                         }
                     }
-
 
                     // Selected measurement info
                     if (selectedMeasurement != null) {
@@ -318,29 +320,45 @@ class MainActivity : ComponentActivity() {
                                     .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(10.dp)
+                                    modifier = Modifier.padding(12.dp)
                                 ) {
                                     Text(
                                         text = if (lobIndex != -1) "Selected LOB ${lobIndex + 1}:" else "Selected LOB:",
-                                        style = textStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = titleColor)
+                                        style = textStyle.copy(fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 17.sp,
+                                            lineHeight = 22.sp,
+                                            color = titleColor
+                                        )
                                     )
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
 
                                     Text(
                                         text = "Lat: ${String.format("%.5f", currentLob.lat)}",
-                                        style = textStyle.copy(color = Color.DarkGray)
+                                        style = textStyle.copy(
+                                            color = Color.DarkGray,
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
 
                                     Text(
                                         text = "Lon: ${String.format("%.5f", currentLob.lon)}",
-                                        style = textStyle.copy(color = Color.DarkGray)
+                                        style = textStyle.copy(
+                                            color = Color.DarkGray,
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
 
                                     Text(
-                                        text = "Az: ${String.format("%.5f", currentLob.azimuth)}º",
-                                        style = textStyle.copy(color = titleColor)
+                                        text = "Az: ${String.format("%.5f", ((currentLob.azimuth % 360f) + 360f) % 360f)}º",
+                                        style = textStyle.copy(
+                                            color = titleColor,
+                                            fontSize = 14.sp,
+                                            lineHeight = 19.sp
+                                        )
                                     )
                                 }
                             }
@@ -368,30 +386,46 @@ class MainActivity : ComponentActivity() {
                             .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
                     ) {
                         Column(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             horizontalAlignment = Alignment.End
                         ) {
                             Text(
                                 text = "Current Position:",
-                                style = textStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                style = textStyle.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 17.sp,
+                                    lineHeight = 22.sp
+                                )
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
                             Text(
                                 text = "Lat: ${String.format("%.5f", latitude)}",
-                                style = textStyle.copy(color = Color.Gray)
+                                style = textStyle.copy(
+                                    color = Color.Gray,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp
+                                )
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Text(
                                 text = "Lon: ${String.format("%.5f", longitude)}",
-                                style = textStyle.copy(color = Color.Gray)
+                                style = textStyle.copy(
+                                    color = Color.Gray,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp
+                                )
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
                             Text(
-                                text = "Az: ${String.format("%.1f", rawAzimuth)}º",
-                                style = textStyle.copy(color = Color.Red)
+                                text = "Az: ${String.format("%.1f", ((rawAzimuth % 360f) + 360f) % 360f)}º",
+                                style = textStyle.copy(
+                                    color = Color.Red,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp
+                                )
                             )
                         }
 
