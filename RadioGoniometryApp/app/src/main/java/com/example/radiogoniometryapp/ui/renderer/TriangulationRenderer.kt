@@ -1,0 +1,181 @@
+package com.example.radiogoniometryapp.ui.renderer
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
+import com.example.radiogoniometryapp.model.EstimatedTarget
+import com.example.radiogoniometryapp.ui.TriangulationOverlayCache
+import com.example.radiogoniometryapp.utils.Triangulation
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
+
+
+private object TriangulationTag
+object TriangulationRenderer {
+
+    fun render(
+        mapView: MapView,
+        context: Context,
+        result: Triangulation.IntersectionResult,
+        onEstimatedTargetChanged: (EstimatedTarget?) -> Unit
+    ) {
+        clear(mapView)
+
+        result.estimatedCenter?.let {
+            onEstimatedTargetChanged(
+                EstimatedTarget(
+                    position = it,
+                    confidence = result.confidence
+                )
+            )
+        } ?: onEstimatedTargetChanged(null)
+
+        drawIntersections(
+            mapView,
+            context,
+            result.intersections
+        )
+
+        drawPolygon(
+            mapView,
+            result.intersections
+        )
+
+        result.estimatedCenter?.let {
+            drawEstimatedTarget(
+                mapView,
+                context,
+                it
+            )
+        }
+
+        mapView.invalidate()
+    }
+
+    private fun drawIntersections(
+        mapView: MapView,
+        context: Context,
+        intersections: List<Triangulation.WeightedIntersection>
+    ) {
+        intersections.forEachIndexed { index, intersection ->
+            val size = (24 + intersection.weight * 20).toInt()
+
+            val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+
+            val fillPaint = Paint().apply {
+                color = android.graphics.Color.argb(
+                    (80 + intersection.weight * 175).toInt(),
+                    60,
+                    60,
+                    60
+                )
+                style = Paint.Style.FILL
+                isAntiAlias = true
+            }
+
+            val strokePaint = Paint().apply {
+                color = android.graphics.Color.BLACK
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
+                isAntiAlias = true
+            }
+
+            val radius = size / 2f - strokePaint.strokeWidth
+
+            canvas.drawCircle(size / 2f, size / 2f, radius, fillPaint)
+            canvas.drawCircle(size / 2f, size / 2f, radius, strokePaint)
+
+            val marker = Marker(mapView).apply {
+                position = intersection.point
+                title = "Intersection ${index + 1}"
+                icon = bitmap.toDrawable(context.resources)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                infoWindow = null
+
+                relatedObject = TriangulationTag
+            }
+
+            mapView.overlays.add(marker)
+            TriangulationOverlayCache.overlays.add(marker)
+        }
+    }
+
+    private fun drawPolygon(
+        mapView: MapView,
+        intersections: List<Triangulation.WeightedIntersection>
+    ) {
+        val points = intersections.map { it.point }
+
+        if (points.size < 3) return
+
+        val polygon = Polygon().apply {
+            this.points = points
+
+            fillPaint.color = android.graphics.Color.argb(40, 0, 191, 255)
+
+            outlinePaint.color = android.graphics.Color.argb(140, 0, 150, 255)
+            outlinePaint.strokeWidth = 4f
+
+            relatedObject = TriangulationTag
+        }
+
+        mapView.overlays.add(polygon)
+        TriangulationOverlayCache.overlays.add(polygon)
+    }
+
+    private fun drawEstimatedTarget(
+        mapView: MapView,
+        context: Context,
+        center: GeoPoint
+    ) {
+        val size = 400
+        val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val centerX = size / 2f
+        val centerY = size / 2f
+
+        canvas.drawCircle(centerX, centerY, size / 2f - 70f, Paint().apply {
+            color = android.graphics.Color.argb(45, 0, 191, 255)
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        })
+        canvas.drawCircle(centerX, centerY, size / 2f - 70f, Paint().apply {
+            color = android.graphics.Color.argb(70, 0, 150, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            isAntiAlias = true
+        })
+        canvas.drawCircle(centerX, centerY, 28f, Paint().apply {
+            color = android.graphics.Color.argb(70, 0, 120, 255)
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        })
+
+        val marker = Marker(mapView).apply {
+            position = center
+            title = "Estimated Target Position"
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            icon = bitmap.toDrawable(context.resources)
+            infoWindow = null
+
+            relatedObject = TriangulationTag
+        }
+
+        mapView.overlays.add(marker)
+        TriangulationOverlayCache.overlays.add(marker)
+    }
+
+    private fun clear(mapView: MapView) {
+        TriangulationOverlayCache.overlays.forEach {
+            mapView.overlays.remove(it)
+        }
+
+        TriangulationOverlayCache.overlays.clear()
+    }
+}

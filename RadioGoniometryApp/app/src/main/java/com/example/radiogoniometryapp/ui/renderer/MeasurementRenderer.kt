@@ -1,0 +1,111 @@
+package com.example.radiogoniometryapp.ui.renderer
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import com.example.radiogoniometryapp.model.Measurement
+import com.example.radiogoniometryapp.ui.LineMarkerCache
+import com.example.radiogoniometryapp.ui.LobColor
+import com.example.radiogoniometryapp.ui.MeasurementOverlay
+import com.example.radiogoniometryapp.ui.MeasurementOverlayCache
+import com.example.radiogoniometryapp.ui.calculateEndPoint
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+
+object MeasurementRenderer {
+    fun render(
+        mapView: MapView,
+        context: Context,
+        measurements: List<Measurement>,
+        selectedMeasurement: Measurement?,
+        onMeasurementSelected: (Measurement?) -> Unit
+    ) {
+        if (mapView.overlays.none { it is MapEventsOverlay }) {
+            mapView.overlays.add(0, MapEventsOverlay(
+                object : MapEventsReceiver {
+                    override fun singleTapConfirmedHelper(p: GeoPoint?) = true.also { onMeasurementSelected(null) }
+                    override fun longPressHelper(p: GeoPoint?) = false
+                }
+            ))
+        }
+
+        val existingIds = MeasurementOverlayCache.overlays.keys.toMutableSet()
+
+        measurements.forEachIndexed { index, measurement ->
+            existingIds.remove(measurement.timestamp)
+
+            val androidColor = LobColor.forIndexAsArgb(measurement.colorIndex)
+
+            val isSelected = measurement == selectedMeasurement
+
+            MeasurementOverlayCache.overlays[measurement.timestamp]?.let { overlay ->
+                overlay.line.outlinePaint.strokeWidth = if (isSelected) 18f else 8f
+
+                return@forEachIndexed
+            }
+
+            val start = GeoPoint(measurement.lat, measurement.lon)
+
+            val end = calculateEndPoint(start, measurement.azimuth.toDouble(), 50.0)
+
+            val line = Polyline(mapView).apply {
+                setPoints(listOf(start, end))
+
+                outlinePaint.color = androidColor
+                outlinePaint.strokeWidth = if (isSelected) 18f else 8f
+
+                setOnClickListener { _, _, _ ->
+                    onMeasurementSelected(measurement)
+                    true
+                }
+            }
+
+            mapView.overlays.add(line)
+
+            val marker = Marker(mapView).apply {
+                position = start
+                title = "LOB ${index + 1}"
+
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+
+                icon = LineMarkerCache.get(context, androidColor, if (isSelected) 70 else 50)
+
+                setOnMarkerClickListener { _, _ ->
+                    onMeasurementSelected(measurement)
+                    true
+                }
+            }
+
+            mapView.overlays.add(marker)
+
+            MeasurementOverlayCache.overlays[measurement.timestamp] =
+                MeasurementOverlay(
+                    line,
+                    marker,
+                    if (isSelected) 70 else 50
+                )
+        }
+
+        existingIds.forEach { id ->
+            MeasurementOverlayCache.overlays[id]?.let {
+                mapView.overlays.remove(it.line)
+                mapView.overlays.remove(it.marker)
+            }
+
+            MeasurementOverlayCache.overlays.remove(id)
+        }
+
+        mapView.invalidate()
+    }
+
+    private fun Color.toAndroidColor(): Int =
+        android.graphics.Color.argb(
+            (alpha * 255).toInt(),
+            (red * 255).toInt(),
+            (green * 255).toInt(),
+            (blue * 255).toInt()
+        )
+}
