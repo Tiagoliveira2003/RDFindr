@@ -213,13 +213,13 @@ fun OpenProjectDialog(
                     text = file.nameWithoutExtension,
                     fontSize = 13.sp,
                     color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp, bottom = 8.dp)
                 )
 
                 HorizontalDivider(
                     color = Color(0xFFDDDDDD),
                     thickness = 1.dp,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                 )
 
                 SheetAction(
@@ -249,7 +249,7 @@ fun OpenProjectDialog(
                 HorizontalDivider(
                     color = Color(0xFFDDDDDD),
                     thickness = 1.dp,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
                 )
 
                 SheetAction(
@@ -262,33 +262,58 @@ fun OpenProjectDialog(
     }
 
     fileToRename?.let { file ->
+        var showError by remember { mutableStateOf(false) }
+
         AlertDialog(
             onDismissRequest = { fileToRename = null },
-            title = { Text("Rename Project", fontWeight = FontWeight.Bold) },
+            title = {
+                Text("Rename Project", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            },
             text = {
-                OutlinedTextField(
-                    value = newNameText,
-                    onValueChange = { newNameText = it },
-                    label = { Text("New Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column {
+                    Text(
+                        "Enter a new name for this project.",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = newNameText,
+                        onValueChange = {
+                            newNameText = it
+                            if (it.isNotBlank()) showError = false
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
+                        label = {
+                            Text(
+                                if (showError) "Name required" else "New name",
+                                color = if (showError) Color.Red else Color.Unspecified
+                            )
+                        },
+                        isError = showError,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        supportingText = if (showError) {
+                            { Text("Please enter a name before saving.", color = Color.Red, fontSize = 14.sp) }
+                        } else null
+                    )
+                }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (newNameText.isNotBlank()) {
-                            onRenameClicked(file, newNameText.trim())
-                            fileToRename = null
-                        }
+                TextButton(onClick = {
+                    if (newNameText.isBlank()) {
+                        showError = true
+                    } else {
+                        onRenameClicked(file, newNameText.trim())
+                        fileToRename = null
                     }
-                ) {
-                    Text("Rename")
+                }) {
+                    Text("Rename", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { fileToRename = null }) {
-                    Text("Cancel")
+                    Text("Cancel", fontSize = 16.sp)
                 }
             }
         )

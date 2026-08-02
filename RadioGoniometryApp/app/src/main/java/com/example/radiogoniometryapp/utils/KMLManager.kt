@@ -146,14 +146,30 @@ object KMLManager {
     private fun navigationLinks(lat: Double, lon: Double): String {
         val gmaps = "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon"
         val waze = "https://waze.com/ul?ll=$lat,$lon&navigate=yes"
-        //return "<description><![CDATA[<a href=\"$gmaps\">Abrir no Google Maps</a><br/><a href=\"$waze\">Abrir no Waze</a>]]></description>\n"
 
         return """
             <description><![CDATA[
-                <div style="font-family: Arial, sans-serif; padding: 2px; width: 100%;">
-                    <p style="margin: 0 0 8px 0; font-size: 11px; color: #666666; font-weight: bold; letter-spacing: 0.5px;">
-                        INICIAR NAVEGAÇÃO:
-                    </p>
+                <!-- Import da Google Sans via Google Fonts -->
+                <style>
+                    @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@500;700&display=swap');
+                    
+                    .nav-container {
+                        font-family: 'Google Sans', 'Product Sans', Roboto, Arial, sans-serif;
+                        padding: 2px;
+                        width: 100%;
+                        box-sizing: border-box;
+                    }
+                    .nav-title {
+                        margin: 12px 0 8px 0;
+                        font-size: 15px;
+                        color: #202124;
+                        font-weight: 500;
+                        letter-spacing: 0.1px;
+                    }
+                </style>
+    
+                <div class="nav-container">
+                    <p class="nav-title">Iniciar navegação</p>
                     
                     <table style="width: 100%; border-collapse: collapse; border: none;">
                         <tr>
@@ -168,7 +184,7 @@ object KMLManager {
                                     border-radius: 6px;
                                     text-decoration: none;
                                     font-weight: bold;
-                                    font-size: 11px;
+                                    font-size: 13px;
                                     white-space: nowrap;
                                 ">
                                     Google Maps &#8599;
@@ -186,14 +202,14 @@ object KMLManager {
                                     border-radius: 6px;
                                     text-decoration: none;
                                     font-weight: bold;
-                                    font-size: 11px;
+                                    font-size: 13px;
                                     white-space: nowrap;
                                 ">
                                     Waze &#8599;
                                 </a>
                             </td>
                         </tr>
-                    </table>
+                    </table>    
                 </div>
             ]]></description>
         """.trimIndent() + "\n"

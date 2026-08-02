@@ -319,20 +319,31 @@ class MainActivity : ComponentActivity() {
                         onJobNameChange = { jobName = it },
                         onDismiss = { showExportDialog = false },
                         onSave = {
-                            if (jobName.isNotBlank()) {
-                                currentProjectFile = projectManager.exportNewProject(
-                                    context = context,
-                                    jobName = jobName,
-                                    measurements = capturedMeasurements
-                                )
+                            val resolvedName = resolveUniqueProjectName(
+                                context = context,
+                                projectManager = projectManager,
+                                desiredName = jobName
+                            )
 
-                                lastSavedMeasurementsCount = capturedMeasurements.size
-
-                                Toast.makeText(context, "'$jobName' exported!", Toast.LENGTH_SHORT)
-                                    .show()
-
-                                showExportDialog = false
+                            if (resolvedName != jobName) {
+                                viewModel.jobName = resolvedName
                             }
+
+                            currentProjectFile = projectManager.exportNewProject(
+                                context = context,
+                                jobName = resolvedName,
+                                measurements = capturedMeasurements
+                            )
+
+                            lastSavedMeasurementsCount = capturedMeasurements.size
+
+                            Toast.makeText(
+                                context,
+                                "'$resolvedName' saved! Access the CSV and KMZ in the project options.",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            showExportDialog = false
                         }
                     )
                 }
@@ -406,7 +417,13 @@ class MainActivity : ComponentActivity() {
                         },
 
                         onRenameClicked = { file, newCleanName ->
-                            viewModel.renameProject(context, file, newCleanName)
+                            val resolvedName = resolveUniqueProjectName(
+                                context = context,
+                                projectManager = projectManager,
+                                desiredName = newCleanName,
+                                excludeFile = file
+                            )
+                            viewModel.renameProject(context, file, resolvedName)
                         },
 
                         onShareCsv = { file -> openFile(context, file, "text/csv") },
@@ -443,7 +460,7 @@ class MainActivity : ComponentActivity() {
                                     Toast.makeText(context, "Project Deleted", Toast.LENGTH_SHORT)
                                         .show()
 
-                                    projectManager.listProjects(context)
+                                    savedFiles = projectManager.listProjects(context)
 
                                     if (currentProjectFile == file) {
                                         viewModel.deleteCurrentProject()
@@ -473,6 +490,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private fun resolveUniqueProjectName(
+    context: Context,
+    projectManager: ProjectManager,
+    desiredName: String,
+    excludeFile: File? = null
+): String {
+    val existingNames = projectManager.listProjects(context)
+        .map { file ->
+            val raw = file.nameWithoutExtension
+            val regex = """_\d{8}_\d{4}$""".toRegex()
+            raw.replace(regex, "")
+        }
+        .toSet()
+
+    if (desiredName !in existingNames) return desiredName
+
+    var counter = 1
+    var candidate = "$desiredName ($counter)"
+    while (candidate in existingNames) {
+        counter++
+        candidate = "$desiredName ($counter)"
+    }
+    return candidate
 }
 
 private fun openFile(context: Context, file: File, mimeType: String) {

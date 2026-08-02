@@ -643,6 +643,7 @@ fun Map(
                 outlinePaint.strokeCap = Paint.Cap.ROUND
                 outlinePaint.strokeJoin = Paint.Join.ROUND
                 setPoints(listOf(lineStart, lineEnd))
+                isEnabled = false
             }
             mv.overlays.add(mapObjects.currentDirectionLine)
         } else {

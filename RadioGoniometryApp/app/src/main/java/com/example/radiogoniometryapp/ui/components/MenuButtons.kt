@@ -73,7 +73,7 @@ fun MenuButtons(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             AnimatedVisibility(
                 visible = isMenuExpanded,
@@ -98,7 +98,7 @@ fun MenuButtons(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.clipToBounds()
                 ) {
                     MenuButton(
@@ -111,7 +111,7 @@ fun MenuButtons(
                     if (canUndo) {
                         MenuButton(
                             onClick = onUndo,
-                            color = Color(0xFF757575),
+                            color = Color(0xFF546E7A),
                             icon = R.drawable.undo_icon,
                             description = "Undo"
                         )
@@ -119,28 +119,28 @@ fun MenuButtons(
 
                     MenuButton(
                         onClick = onClear,
-                        color = Color(0xFFD32F2F),
+                        color = Color(0xFFE65100),
                         icon = R.drawable.clear_project_icon,
                         description = "Clear All"
                     )
 
                     MenuButton(
                         onClick = onClose,
-                        color = Color(0xFF455A64),
+                        color = Color(0xFF37474F),
                         icon = R.drawable.close_project_icon,
                         description = "Close Project"
                     )
 
                     MenuButton(
                         onClick = onSave,
-                        color = Color(0xFF388E3C),
+                        color = Color(0xFF2E7D32),
                         icon = if (currentProjectFileExists) R.drawable.save_icon else R.drawable.save_as_icon,
                         description = "Save/Export"
                     )
 
                     MenuButton(
                         onClick = onOpen,
-                        color = Color(0xFF1976D2),
+                        color = Color(0xFF1565C0),
                         icon = R.drawable.folder_icon,
                         description = "Open Project"
                     )
@@ -149,9 +149,9 @@ fun MenuButtons(
 
             FloatingActionButton(
                 onClick = onToggleMenu,
-                modifier = Modifier.size(52.dp),
-                shape = RoundedCornerShape(10.dp),
-                containerColor = Color(0xFF5C5C5C),
+                modifier = Modifier.size(60.dp),
+                shape = RoundedCornerShape(12.dp),
+                containerColor = if (isMenuExpanded) Color(0xFF3F3F3F) else Color(0xFF616161),
                 contentColor = Color.White,
                 elevation = FloatingActionButtonDefaults.elevation(4.dp)
             ) {
@@ -160,7 +160,7 @@ fun MenuButtons(
                         id = if (isMenuExpanded) R.drawable.close_icon else R.drawable.menu_icon
                     ),
                     contentDescription = "Menu",
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
@@ -496,7 +496,7 @@ private fun MenuButton(
                 painter = painterResource(id = icon),
                 contentDescription = description,
                 tint = Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(21.dp)
             )
         } else if (label != null) {
             Text(

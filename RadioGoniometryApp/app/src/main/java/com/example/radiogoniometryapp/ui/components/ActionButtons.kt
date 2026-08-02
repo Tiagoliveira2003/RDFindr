@@ -52,7 +52,7 @@ fun ActionButtons(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (selectedMeasurement != null) {
                 Button(
@@ -66,7 +66,7 @@ fun ActionButtons(
                     },
                     modifier = Modifier.size(40.dp),
                     shape = ActionShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF616161)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB71C1C)),
                     contentPadding = PaddingValues(0.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
                 ) {
@@ -74,7 +74,7 @@ fun ActionButtons(
                         painter = painterResource(id = R.drawable.erase_lob_icon),
                         contentDescription = "Erase LOB",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }
@@ -83,7 +83,7 @@ fun ActionButtons(
                 onClick = onCenterMap,
                 modifier = Modifier.size(40.dp),
                 shape = ActionShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF8C00)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00838F)),
                 contentPadding = PaddingValues(0.dp),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
             ) {
@@ -91,7 +91,7 @@ fun ActionButtons(
                     painter = painterResource(id = R.drawable.center_map_icon),
                     contentDescription = "Center Map to Current Position",
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
 
@@ -109,8 +109,8 @@ fun ActionButtons(
                         )
                     }
                 },
-                modifier = Modifier.size(52.dp),
-                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.size(60.dp),
+                shape = RoundedCornerShape(12.dp),
                 containerColor = Color(0xFF1565C0),
                 contentColor = Color.White,
                 elevation = FloatingActionButtonDefaults.elevation(4.dp)
@@ -118,7 +118,7 @@ fun ActionButtons(
                 Icon(
                     painter = painterResource(id = R.drawable.draw_icon),
                     contentDescription = "Draw LOB",
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
