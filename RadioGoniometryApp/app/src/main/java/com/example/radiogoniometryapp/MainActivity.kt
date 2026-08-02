@@ -1,6 +1,7 @@
 package com.example.radiogoniometryapp
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import com.example.radiogoniometryapp.ui.Map
 
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -403,13 +405,17 @@ class MainActivity : ComponentActivity() {
                             }
                         },
 
-                        onShareCsv = { file -> shareFile(context, file, "text/csv") },
+                        onRenameClicked = { file, newCleanName ->
+                            viewModel.renameProject(context, file, newCleanName)
+                        },
+
+                        onShareCsv = { file -> openFile(context, file, "text/csv") },
 
                         onShareKmz = { file ->
                             val kmzFile = File(file.parentFile, "${file.nameWithoutExtension}.kmz")
 
                             if (kmzFile.exists()) {
-                                shareFile(context, kmzFile, "application/vnd.google-earth.kmz")
+                                openFile(context, kmzFile, "application/vnd.google-earth.kmz")
                             } else {
                                 Toast.makeText(
                                     context,
@@ -469,8 +475,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun shareFile(context: android.content.Context, file: File, mimeType: String) {
-    val uri = androidx.core.content.FileProvider.getUriForFile(
+private fun openFile(context: Context, file: File, mimeType: String) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mimeType)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(intent)
+}
+
+private fun shareFile(context: Context, file: File, mimeType: String) {
+    val uri = FileProvider.getUriForFile(
         context,
         "${context.packageName}.provider",
         file

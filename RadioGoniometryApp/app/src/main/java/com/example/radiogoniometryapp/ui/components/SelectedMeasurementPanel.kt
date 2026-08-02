@@ -39,7 +39,7 @@ fun SelectedMeasurementPanel(
                 text = if (lobIndex != -1) "Selected LOB ${lobIndex + 1}:" else "Selected LOB:",
                 style = textStyle.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     lineHeight = 22.sp,
                     color = titleColor
                 )
@@ -51,7 +51,7 @@ fun SelectedMeasurementPanel(
                 text = "Lat: ${String.format("%.5f", selectedMeasurement.lat)}",
                 style = textStyle.copy(
                     color = Color.DarkGray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -62,7 +62,7 @@ fun SelectedMeasurementPanel(
                 text = "Lon: ${String.format("%.5f", selectedMeasurement.lon)}",
                 style = textStyle.copy(
                     color = Color.DarkGray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -78,7 +78,7 @@ fun SelectedMeasurementPanel(
                 }º",
                 style = textStyle.copy(
                     color = titleColor,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )

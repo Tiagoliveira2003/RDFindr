@@ -37,7 +37,7 @@ fun PositionPanel(
                 text = "Current Position:",
                 style = textStyle.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     lineHeight = 22.sp
                 )
             )
@@ -48,7 +48,7 @@ fun PositionPanel(
                 text = "Lat: ${String.format("%.5f", latitude)}",
                 style = textStyle.copy(
                     color = Color.Gray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -59,7 +59,7 @@ fun PositionPanel(
                 text = "Lon: ${String.format("%.5f", longitude)}",
                 style = textStyle.copy(
                     color = Color.Gray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -70,7 +70,7 @@ fun PositionPanel(
                 text = "Az: ${String.format("%.1f", ((azimuth % 360f) + 360f) % 360f)}º",
                 style = textStyle.copy(
                     color = Color.Red,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )

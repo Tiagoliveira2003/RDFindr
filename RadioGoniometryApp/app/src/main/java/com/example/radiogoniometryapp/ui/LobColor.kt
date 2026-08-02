@@ -1,6 +1,7 @@
 package com.example.radiogoniometryapp.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
 object LobColor {
 
@@ -8,17 +9,17 @@ object LobColor {
     // Garante máxima separação visual entre cores consecutivas
     fun forIndex(colorIndex: Int): Color {
         val hue = (colorIndex * 137.5f) % 360f
-        return Color.hsl(hue, saturation = 0.65f, lightness = 0.58f)
+        val saturation = 0.45f + ((colorIndex % 4) * 0.10f)
+        var lightness = 0.38f + ((colorIndex % 3) * 0.07f)
+
+        if (hue in 40f..160f) {
+            lightness = (lightness - 0.08f).coerceAtLeast(0.32f)
+        }
+        return Color.hsl(hue = hue, saturation = saturation, lightness = lightness)
     }
 
     // Converte para Int (Android) diretamente
     fun forIndexAsArgb(colorIndex: Int): Int {
-        val color = forIndex(colorIndex)
-        return android.graphics.Color.argb(
-            (color.alpha * 255).toInt(),
-            (color.red * 255).toInt(),
-            (color.green * 255).toInt(),
-            (color.blue * 255).toInt()
-        )
+        return forIndex(colorIndex).toArgb()
     }
 }

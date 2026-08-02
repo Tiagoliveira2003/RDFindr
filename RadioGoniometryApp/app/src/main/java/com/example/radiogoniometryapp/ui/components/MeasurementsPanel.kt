@@ -33,7 +33,7 @@ fun MeasurementsPanel(
                 text = "Measurements:",
                 style = textStyle.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     lineHeight = 22.sp
                 )
             )
@@ -45,7 +45,7 @@ fun MeasurementsPanel(
                     text = "Start Measuring",
                     style = textStyle.copy(
                         color = Color.Gray,
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         lineHeight = 19.sp
                     )
                 )
@@ -60,7 +60,7 @@ fun MeasurementsPanel(
                         String.format("%.1f", ((measurement.azimuth % 360f) + 360f) % 360f)
                     }º",
                     color = color,
-                    style = textStyle.copy(fontSize = 14.sp, lineHeight = 19.sp)
+                    style = textStyle.copy(fontSize = 16.sp, lineHeight = 19.sp)
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))

@@ -37,7 +37,7 @@ fun TargetPanel(
                 text = "Target Position:",
                 style = textStyle.copy(
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     lineHeight = 22.sp
                 )
             )
@@ -48,7 +48,7 @@ fun TargetPanel(
                 text = "Lat: ${String.format("%.5f", latitude)}",
                 style = textStyle.copy(
                     color = Color.Gray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -59,7 +59,7 @@ fun TargetPanel(
                 text = "Lon: ${String.format("%.5f", longitude)}",
                 style = textStyle.copy(
                     color = Color.Gray,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )
@@ -70,7 +70,7 @@ fun TargetPanel(
                 text = "Confidence: ${confidence.toInt()}%",
                 style = textStyle.copy(
                     color = Color.Red,
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 19.sp
                 )
             )

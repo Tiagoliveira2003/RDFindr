@@ -56,11 +56,13 @@ fun OpenProjectDialog(
     onProjectSelected: (File) -> Unit,
     onShareCsv: (File) -> Unit,
     onShareKmz: (File) -> Unit,
+    onRenameClicked: (File, String) -> Unit,
     onDeleteClicked: (File) -> Unit
 ) {
     var selectedFile by remember { mutableStateOf<File?>(null) }
+    var fileToRename by remember { mutableStateOf<File?>(null) }
+    var newNameText by remember { mutableStateOf("")}
     var searchQuery by remember { mutableStateOf("") }
-    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()) }
     val surfaceColor = MaterialTheme.colorScheme.surface
 
     val filteredFiles = remember(savedFiles, searchQuery) {
@@ -94,18 +96,18 @@ fun OpenProjectDialog(
             Text(
                 "My Projects",
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+                fontSize = 22.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search project...", fontSize = 14.sp) },
+                placeholder = { Text("Search project...", fontSize = 16.sp) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 12.dp),
                 shape = MaterialTheme.shapes.medium
             )
 
@@ -113,150 +115,65 @@ fun OpenProjectDialog(
                 Text(
                     if (searchQuery.isBlank()) "No project found."
                     else "No result for \"$searchQuery\".",
-                    color = Color.Gray,
+                    fontSize = 16.sp,
+                    color = Color.DarkGray,
                     modifier = Modifier.padding(vertical = 16.dp)
                 )
             }
 
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
                 items(filteredFiles) { file ->
+                    val rawName = file.nameWithoutExtension
+                    val cleanName = remember(rawName) { extractCleanName(rawName) }
+                    val formattedDate = remember(file) { extractAndFormatDate(file) }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp),
+                            .clickable { onProjectSelected(file) }
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onProjectSelected(file) }
-                                .padding(vertical = 14.dp, horizontal = 4.dp)
+                            modifier = Modifier.weight(1f)
                         ) {
                             Text(
-                                file.nameWithoutExtension,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp
+                                text = cleanName,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                dateFormat.format(Date(file.lastModified())),
-                                fontSize = 12.sp,
-                                color = Color.Gray
+                                text = formattedDate,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF555555)
                             )
                         }
-                        IconButton(onClick = { selectedFile = file }) {
+                        IconButton(
+                            onClick = { selectedFile = file },
+                            modifier = Modifier.size(40.dp)
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.project_options_icon),
                                 contentDescription = "Options",
-                                tint = Color.Gray,
-                                modifier = Modifier.size(20.dp)
+                                tint = Color.DarkGray,
+                                modifier = Modifier.size(24.dp)
                             )
                         }
                     }
-                    HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 0.5.dp)
+                    HorizontalDivider(color = Color(0xFFDDDDDD), thickness = 1.dp)
                 }
             }
         }
     }
-
-    /*val blockBottomSheetScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                return if (available.y < 0) {
-                    Offset.Zero
-                } else {
-                    Offset.Zero
-                }
-            }
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        windowInsets = WindowInsets.statusBars,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 32.dp)
-        ) {
-            Text(
-                "Meus Projetos",
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Pesquisar projetos...", fontSize = 14.sp) },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                shape = MaterialTheme.shapes.medium
-            )
-
-            if (filteredFiles.isEmpty()) {
-                Text(
-                    if (searchQuery.isBlank()) "Nenhum projeto encontrado."
-                    else "Nenhum resultado para \"$searchQuery\".",
-                    color = Color.Gray,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .nestedScroll(rememberNestedScrollInteropConnection())
-            ) {
-                items(filteredFiles) { file ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onProjectSelected(file) }
-                                .padding(vertical = 14.dp, horizontal = 4.dp)
-                        ) {
-                            Text(
-                                file.nameWithoutExtension,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                dateFormat.format(Date(file.lastModified())),
-                                fontSize = 12.sp,
-                                color = Color.Gray
-                            )
-                        }
-
-                        IconButton(onClick = { selectedFile = file }) {
-                            Icon(
-                                painter = painterResource(R.drawable.menu_icon),
-                                contentDescription = "Opções",
-                                tint = Color.Gray,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = Color(0xFFEEEEEE), thickness = 0.5.dp)
-                }
-            }
-        }
-    }*/
 
     // Aba de opções de projeto
     selectedFile?.let { file ->
+        val rawName = file.nameWithoutExtension
+        val cleanName = remember(rawName) { extractCleanName(rawName) }
+        val formattedDate = remember(file) { extractAndFormatDate(file) }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -275,39 +192,64 @@ fun OpenProjectDialog(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp)
+                    .padding(bottom = 12.dp)
             ) {
                 Text(
-                    file.nameWithoutExtension,
+                    text = cleanName,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = formattedDate,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.DarkGray,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                Text(
+                    text = file.nameWithoutExtension,
+                    fontSize = 13.sp,
                     color = Color.Gray,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp)
                 )
 
                 HorizontalDivider(
-                    color = Color(0xFFEEEEEE),
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    color = Color(0xFFDDDDDD),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
                 )
 
                 SheetAction(
                     icon = R.drawable.open_project_unfilled,
-                    label = "Open Project",
+                    label = "Open Project"
                 ) { selectedFile = null; onProjectSelected(file) }
 
                 SheetAction(
+                    icon = R.drawable.rename_project_icon,
+                    label = "Rename Project"
+                ) {
+                    newNameText = cleanName
+                    fileToRename = file
+                    selectedFile = null
+                }
+
+                SheetAction(
                     icon = R.drawable.save_export_icon,
-                    label = "Open CSV",
+                    label = "Open CSV"
                 ) { selectedFile = null; onShareCsv(file) }
 
                 SheetAction(
                     icon = R.drawable.save_export_icon,
-                    label = "Open XML",
+                    label = "Open XML"
                 ) { selectedFile = null; onShareKmz(file) }
 
                 HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    color = Color(0xFFEEEEEE)
+                    color = Color(0xFFDDDDDD),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 12.dp)
                 )
 
                 SheetAction(
@@ -318,6 +260,69 @@ fun OpenProjectDialog(
             }
         }
     }
+
+    fileToRename?.let { file ->
+        AlertDialog(
+            onDismissRequest = { fileToRename = null },
+            title = { Text("Rename Project", fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = newNameText,
+                    onValueChange = { newNameText = it },
+                    label = { Text("New Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newNameText.isNotBlank()) {
+                            onRenameClicked(file, newNameText.trim())
+                            fileToRename = null
+                        }
+                    }
+                ) {
+                    Text("Rename")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { fileToRename = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+private fun extractCleanName(rawName: String): String {
+    val regex = """_\d{8}_\d{4}$""".toRegex()
+    return rawName.replace(regex, "")
+}
+
+private fun extractAndFormatDate(file: File): String {
+    val rawName = file.nameWithoutExtension
+    val regex = """_(\d{8}_\d{4})$""".toRegex()
+    val matchResult = regex.find(rawName)
+
+    return if (matchResult != null) {
+        val dateString = matchResult.groupValues[1]
+        try {
+            val inputFormat = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault())
+            val outputFormat = SimpleDateFormat("dd/MM/yyyy • HH:mm", Locale.getDefault())
+            val date = inputFormat.parse(dateString)
+            date?.let { outputFormat.format(it) } ?: dateString
+        } catch (e: Exception) {
+            fallbackFileDate(file)
+        }
+    } else {
+        fallbackFileDate(file)
+    }
+}
+
+private fun fallbackFileDate(file: File): String {
+    val dateFormat = SimpleDateFormat("dd/MM/yyyy • HH:mm", Locale.getDefault())
+    return dateFormat.format(Date(file.lastModified()))
 }
 
 @Composable
@@ -373,8 +378,6 @@ private fun BottomSheet(
     var barsReady by remember { mutableStateOf(false) }
 
     val statusBarHeightPx = with(density) { WindowInsets.statusBars.getTop(this).toFloat() }
-    val navigationBarHeightPx =
-        with(density) { WindowInsets.navigationBars.getBottom(this).toFloat() }
 
     val maxFraction by remember {
         derivedStateOf {
@@ -438,10 +441,12 @@ private fun BottomSheet(
                 .wrapContentHeight()
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { translationY = size.height * translateY }
+
             sheetHeightDp == null -> Modifier
                 .fillMaxWidth()
                 .wrapContentHeight()
                 .align(Alignment.BottomCenter)
+
             else -> Modifier
                 .fillMaxWidth()
                 .height(sheetHeightDp!!)
@@ -474,6 +479,7 @@ private fun BottomSheet(
                                                 dragAccum = 0f
                                                 return@detectDragGestures
                                             }
+
                                             dragAccum > DRAG_THRESHOLD -> SHEET_HALF
                                             else -> fraction
                                         }
@@ -540,16 +546,16 @@ private fun SheetAction(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 4.dp),
+            .padding(vertical = 12.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(16.dp))
-        Text(label, fontSize = 16.sp, color = tint)
+        Text(label, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = tint)
     }
 }

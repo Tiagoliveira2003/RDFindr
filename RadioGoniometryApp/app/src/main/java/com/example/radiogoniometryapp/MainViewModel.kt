@@ -146,6 +146,42 @@ class MainViewModel(private val projectManager: ProjectManager) : ViewModel() {
         return project
     }
 
+    fun renameProject(context: Context, file: File, newCleanName: String) {
+        val rawName = file.nameWithoutExtension
+        val regex = """(_\d{8}_\d{4})$""".toRegex()
+        val matchResult = regex.find(rawName)
+
+        // Mantém a data/hora original se existir no nome do ficheiro, ou gera apenas com o novo nome
+        val dateSuffix = matchResult?.groupValues?.get(1) ?: ""
+        val extension = file.extension.let { if (it.isNotEmpty()) ".$it" else "" }
+        val newFileName = "${newCleanName}${dateSuffix}${extension}"
+
+        val newFile = File(file.parentFile, newFileName)
+
+        if (file.exists() && file.renameTo(newFile)) {
+            // Renomeia também o KMZ associado, se existir
+            val oldKmz = File(file.parentFile, "${rawName}.kmz")
+            if (oldKmz.exists()) {
+                val newKmzName = "${newCleanName}${dateSuffix}.kmz"
+                oldKmz.renameTo(File(file.parentFile, newKmzName))
+            }
+
+            // Se o projeto renomeado for o que está aberto no momento, atualiza a referência
+            if (currentProjectFile?.absolutePath == file.absolutePath) {
+                currentProjectFile = newFile
+                jobName = newCleanName
+            }
+
+            // Atualiza a lista de ficheiros na UI
+            savedFiles = savedFiles.map { if (it.absolutePath == file.absolutePath) newFile else it }
+
+            Toast.makeText(context, "Project renamed successfully!", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "Error renaming project.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+
     fun deleteCurrentProject() {
         currentProjectFile = null
         capturedMeasurements.clear()
