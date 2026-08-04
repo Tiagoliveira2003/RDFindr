@@ -13,6 +13,8 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import kotlin.math.cos
+import kotlin.math.sin
 
 
 private object TriangulationTag
@@ -134,26 +136,41 @@ object TriangulationRenderer {
         context: Context,
         center: GeoPoint
     ) {
-        val size = 400
-        val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val centerX = size / 2f
-        val centerY = size / 2f
+        val radiusMeters = 200.0
 
-        canvas.drawCircle(centerX, centerY, size / 2f - 70f, Paint().apply {
-            color = android.graphics.Color.argb(45, 0, 191, 255)
+        val circlePoints = (0..360 step 6).map { angleDeg ->
+            val rad = Math.toRadians(angleDeg.toDouble())
+            val latOffset = (radiusMeters / 111320.0) * cos(rad)
+            val lonOffset =
+                (radiusMeters / (111320.0 * cos(Math.toRadians(center.latitude)))) * sin(rad)
+            GeoPoint(center.latitude + latOffset, center.longitude + lonOffset)
+        }
+
+        val circle = Polygon().apply {
+            points = circlePoints
+            fillPaint.color = android.graphics.Color.argb(45, 0, 191, 255)
+            outlinePaint.color = android.graphics.Color.argb(140, 0, 150, 255)
+            outlinePaint.strokeWidth = 4f
+            infoWindow = null
+            relatedObject = TriangulationTag
+        }
+        mapView.overlays.add(circle)
+        TriangulationOverlayCache.overlays.add(circle)
+
+        val markerSize = 32
+        val bitmap = createBitmap(markerSize, markerSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val cx = markerSize / 2f
+
+        canvas.drawCircle(cx, cx, cx - 2f, Paint().apply {
+            color = android.graphics.Color.argb(200, 0, 120, 255)
             style = Paint.Style.FILL
             isAntiAlias = true
         })
-        canvas.drawCircle(centerX, centerY, size / 2f - 70f, Paint().apply {
-            color = android.graphics.Color.argb(70, 0, 150, 255)
+        canvas.drawCircle(cx, cx, cx - 2f, Paint().apply {
+            color = android.graphics.Color.argb(255, 0, 90, 220)
             style = Paint.Style.STROKE
-            strokeWidth = 3f
-            isAntiAlias = true
-        })
-        canvas.drawCircle(centerX, centerY, 28f, Paint().apply {
-            color = android.graphics.Color.argb(70, 0, 120, 255)
-            style = Paint.Style.FILL
+            strokeWidth = 2f
             isAntiAlias = true
         })
 
@@ -163,10 +180,8 @@ object TriangulationRenderer {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             icon = bitmap.toDrawable(context.resources)
             infoWindow = null
-
             relatedObject = TriangulationTag
         }
-
         mapView.overlays.add(marker)
         TriangulationOverlayCache.overlays.add(marker)
     }
