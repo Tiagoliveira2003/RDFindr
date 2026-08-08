@@ -1,0 +1,58 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant Map
+participant MeasurementRenderer
+participant MainActivity
+participant ActionButtons
+participant MainViewModel
+
+Op -> Map : Select LOB
+activate Map
+
+Map -> MeasurementRenderer : LOB selected
+activate MeasurementRenderer
+
+MeasurementRenderer -> Map : onMeasurementSelected(measurement)
+deactivate MeasurementRenderer
+
+Map -> MainActivity : selectedMeasurement = measurement
+activate MainActivity
+
+MainActivity -> ActionButtons : Display Delete button
+activate ActionButtons
+
+Op -> ActionButtons : Press Delete LOB
+
+ActionButtons -> MainActivity : onDeleteMeasurement(measurement)
+deactivate ActionButtons
+
+MainActivity -> MainViewModel : deleteMeasurement(measurement)
+activate MainViewModel
+
+MainViewModel -> MainViewModel : Remove measurement
+MainViewModel -> MainViewModel : Add Delete action to history
+MainViewModel -> MainViewModel : Clear selectedMeasurement
+
+MainViewModel --> MainActivity
+deactivate MainViewModel
+
+MainActivity -> ActionButtons : Hide Delete button
+
+MainActivity -> Map : Update measurements
+
+Map -> MeasurementRenderer : render(measurements, selectedMeasurement)
+activate MeasurementRenderer
+
+MeasurementRenderer -> MeasurementRenderer : Remove LOB overlay
+
+MeasurementRenderer --> Map
+deactivate MeasurementRenderer
+
+Map --> Op : LOB removed
+deactivate Map
+@enduml

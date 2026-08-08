@@ -1,0 +1,41 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant OpenProjectDialog
+participant MainActivity
+participant MainViewModel
+participant ProjectManager
+participant CSVManager
+
+Op -> OpenProjectDialog : Select project
+activate OpenProjectDialog
+
+OpenProjectDialog -> MainActivity : onProjectSelected(file)
+deactivate OpenProjectDialog
+activate MainActivity
+
+MainActivity -> MainViewModel : openProject(file)
+activate MainViewModel
+
+MainViewModel -> ProjectManager : openProject(file)
+activate ProjectManager
+
+ProjectManager -> CSVManager : importCSV(file)
+activate CSVManager
+CSVManager --> ProjectManager : SavedProject
+deactivate CSVManager
+
+ProjectManager --> MainViewModel : SavedProject
+deactivate ProjectManager
+
+MainViewModel -> MainViewModel : loadProject(...)
+MainViewModel --> MainActivity
+deactivate MainViewModel
+
+MainActivity -> MainActivity : Display project information
+
+@enduml

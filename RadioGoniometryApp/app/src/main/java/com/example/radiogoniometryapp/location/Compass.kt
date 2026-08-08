@@ -8,7 +8,8 @@ import android.hardware.SensorManager
 import android.util.Log
 import kotlin.math.abs
 
-class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) : SensorEventListener {
+class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
+    SensorEventListener {
 
     // ===============================================================================================================================
     // PROPERTIES & SENSOR SETUP
@@ -31,7 +32,9 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
     // Smoothed azimuth used to reduce compass shaking
     private var filteredAzimuth: Float? = null
 
-    // ===== [ LIFECYCLE MANAGEMENT ] ===================================================================================
+    // ===============================================================================================================================
+    // LIFECYCLE MANAGEMENT
+    // ===============================================================================================================================
     fun start() {
         rotationSensor?.let {
             // Starts listening to the Rotation Vector sensor
@@ -45,7 +48,9 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
         sensorManager.unregisterListener(this)
     }
 
-    // ===== [ SENSOR DATA PROCESSING ] =================================================================================
+    // ===============================================================================================================================
+    // SENSOR DATA PROCESSING
+    // ===============================================================================================================================
     // Processes Rotation Vector updates and converts them into a compass heading
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
@@ -55,7 +60,12 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
 
             // Remap the coordinate system so the phone can be held vertically
             // Maps the phone's Y-axis to the real-world X-axis
-            SensorManager.remapCoordinateSystem(R, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remappedRotationMatrix)
+            SensorManager.remapCoordinateSystem(
+                R,
+                SensorManager.AXIS_MINUS_Y,
+                SensorManager.AXIS_X,
+                remappedRotationMatrix
+            )
 
             // Obtain the device orientation
             SensorManager.getOrientation(remappedRotationMatrix, orientation)

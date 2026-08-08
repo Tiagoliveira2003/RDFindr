@@ -1,0 +1,56 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MainActivity
+participant ExportDialog
+participant ProjectManager
+participant ProjectStorage
+participant CSVManager
+participant KMLManager
+
+Op -> MainActivity : Press Save
+activate MainActivity
+
+MainActivity -> ExportDialog : Show dialog
+deactivate MainActivity
+activate ExportDialog
+
+Op -> ExportDialog : Enter Project name\nPress Save
+
+ExportDialog -> MainActivity : onSave()
+deactivate ExportDialog
+activate MainActivity
+
+MainActivity -> ProjectManager : exportNewProject(jobName, measurements)
+activate ProjectManager
+
+ProjectManager -> ProjectStorage : createNewProjectCsvFile()
+activate ProjectStorage
+ProjectStorage --> ProjectManager : csvFile
+
+ProjectManager -> ProjectStorage : createNewProjectKmlFile()
+ProjectStorage --> ProjectManager : kmlFile
+deactivate ProjectStorage
+
+ProjectManager -> CSVManager : exportCSV(...)
+activate CSVManager
+CSVManager --> ProjectManager
+deactivate CSVManager
+
+ProjectManager -> KMLManager : exportKML(...)
+activate KMLManager
+KMLManager --> ProjectManager
+deactivate KMLManager
+
+ProjectManager --> MainActivity : csvFile
+deactivate ProjectManager
+
+
+MainActivity -> MainActivity : currentProjectFile = csvFile
+MainActivity -> MainActivity : Show success message
+
+@enduml

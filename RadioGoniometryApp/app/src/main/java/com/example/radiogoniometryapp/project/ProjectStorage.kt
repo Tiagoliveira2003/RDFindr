@@ -13,7 +13,8 @@ class ProjectStorage {
     }
 
     fun documentDirectory(context: Context): File {
-        return context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)!!
+        return context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+            ?: throw IllegalStateException("Document directory unavailable")
     }
 
     fun createNewProjectCsvFile(context: Context, jobName: String): File {

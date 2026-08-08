@@ -1,3 +1,43 @@
 @startuml
+'https://plantuml.com/use-case-diagram
 
+left to right direction
+
+:Field Operator: as op
+
+package "Project Administration" {
+(Create project) as (CreateProject)
+(Open project) as (OpenProject)
+(Select project) as (SelectProject)
+(Save project) as (SaveProject)
+(Close project) as (CloseProject)
+(Delete project) as (DeleteProject)
+}
+
+(OpenProject) ..> (SelectProject) : <<include>>
+
+op ---> (CreateProject)
+op ---> (OpenProject)
+op ---> (SelectProject)
+op ---> (SaveProject)
+op ---> (CloseProject)
+op ---> (DeleteProject)
+
+package "Application Operation" {
+(Draw LOB) as (DrawLOB)
+(Select LOB) as (SelectLOB)
+(Delete LOB) as (DeleteLOB)
+(Undo last action) as (Undo)
+(Clear map) as (Clear)
+(Center map) as (Center)
+}
+
+(DeleteLOB) ..> (SelectLOB) : <<extend>>
+
+op ---> (DrawLOB)
+op ---> (SelectLOB)
+op ---> (DeleteLOB)
+op ---> (Undo)
+op ---> (Clear)
+op ---> (Center)
 @enduml
