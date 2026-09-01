@@ -1,0 +1,55 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Close Project
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MenuButtons
+participant MainViewModel
+participant CloseProjectDialog
+
+Op -> MenuButtons : Press Close Project
+activate MenuButtons
+
+MenuButtons -> MainViewModel : onClose()
+deactivate MenuButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : hasUnsavedChanges()?
+
+alt No unsaved changes
+    MainViewModel -> MainViewModel : resetCurrentProject()
+    MainViewModel -> MainViewModel : showWelcomeDialog = true
+    deactivate MainViewModel
+
+else Unsaved changes exist
+    MainViewModel -> MainViewModel : showCloseProjectConfirmDialog = true
+    deactivate MainViewModel
+
+    Op -> CloseProjectDialog : Press "Close without saving"
+    activate CloseProjectDialog
+
+    CloseProjectDialog -> MainViewModel : closeProject()
+    deactivate CloseProjectDialog
+    activate MainViewModel
+
+    MainViewModel -> MainViewModel : resetCurrentProject()
+    note right
+        capturedMeasurements.clear()
+        history.clear()
+        selectedMeasurement = null
+        currentProjectFile = null
+        jobName = ""
+        lastSavedMeasurementsCount = 0
+        pendingProjectToOpen = null
+    end note
+
+    MainViewModel -> MainViewModel : showCloseProjectConfirmDialog = false
+    MainViewModel -> MainViewModel : showWelcomeDialog = true
+    deactivate MainViewModel
+end
+
+@enduml

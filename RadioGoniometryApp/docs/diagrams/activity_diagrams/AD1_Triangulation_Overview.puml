@@ -1,0 +1,49 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+start
+
+:Receive measurements;
+
+if (At least 2 measurements?) then (no)
+    :Return empty IntersectionResult;
+    stop
+else (yes)
+endif
+
+partition "Calculate pairwise intersections" {
+    :Initialize intersections list;
+    :Iterate over all LOB pairs;
+
+    :Calculate intersection for each pair;
+
+    if (Valid intersection?) then (yes)
+        :Add intersection to list;
+    else (no)
+        :Discard pair;
+    endif
+}
+
+if (Intersections found?) then (no)
+    :Return empty IntersectionResult;
+    stop
+else (yes)
+endif
+
+partition "Process intersections" {
+    :Find main cluster;
+    :Calculate intersection weights;
+    :Calculate weighted center;
+}
+
+if (Estimated center exists?) then (yes)
+    :Calculate confidence;
+else (no)
+    :Set confidence to 0%;
+endif
+
+:Return IntersectionResult;
+
+stop
+
+@enduml

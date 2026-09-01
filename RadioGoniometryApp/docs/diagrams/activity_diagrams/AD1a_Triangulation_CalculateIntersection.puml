@@ -1,0 +1,74 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+start
+
+:Receive LOB_1 and LOB_j;
+
+:Convert coordinates to radians;
+
+:Calculate angular distance dist12 between measurements points (Haversine);
+
+if (dist12 == 0?) then (yes)
+    :Discard pair;
+    note right
+        Same observation position.
+        No valid triangle can be formed.
+    end note
+    stop
+else (no)
+endif
+
+:Calculate initial azimuths brng12 and brng21;
+
+:Calculate triangle internal angles alpha1 and alpha2;
+
+if (Lines nearly parallel?) then (yes)
+    :Discard pair;
+    note right
+        |sin(alpha1| < 0.005 or |sin(alpha2)| < 0.005
+    end note
+    stop
+else (no)
+endif
+
+if (lines divergent?) then (yes)
+    :Discard pair;
+    note right
+        sin(alpha1) × sin(alpha2) < 0
+    end note
+    stop
+else (no)
+endif
+
+:Calculate apex angle alpha3;
+
+:Calculate angular distance dist13 to intersection;
+
+if (dist13 < 0?) then (yes)
+    :Discard pair;
+    note right
+        Intersection is behind the observation point.
+    end note
+    stop
+else (no)
+endif
+
+if (Dstance > 20 km?) then (yes)
+    :Discard pair;
+    note right
+        Intersection considered too far from the observers.
+    end note
+    stop
+else (no)
+endif
+
+:Compute intersection coordinates;
+
+:Create LabeledPoint (point, LOB_i × LOB_j, timestamp;
+
+:Return intersection;
+
+stop
+
+@enduml

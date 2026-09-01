@@ -1,11 +1,13 @@
 package com.example.radiogoniometryapp.ui.dialogs
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -21,12 +23,12 @@ fun ExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("New Project", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Novo projeto", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         },
         text = {
             Column {
                 Text(
-                    "Enter a name for the new project.",
+                    "Insira um nome para o projeto.",
                     fontSize = 16.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -40,15 +42,16 @@ fun ExportDialog(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
                     label = {
                         Text(
-                            if (showError) "Name required" else "Project name",
+                            if (showError) "Nome necessário" else "Nome do projeto",
                             color = if (showError) Color.Red else Color.Unspecified
                         )
                     },
                     isError = showError,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     supportingText = if (showError) {
-                        { Text("Please enter a name before saving.", color = Color.Red, fontSize = 14.sp) }
+                        { Text("Insira um nome antes de guardar o projeto.", color = Color.Red, fontSize = 14.sp) }
                     } else null
                 )
             }
@@ -57,12 +60,12 @@ fun ExportDialog(
             TextButton(onClick = {
                 if (jobName.isBlank()) showError = true else onSave()
             }) {
-                Text("Save", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Guardar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontSize = 16.sp)
+                Text("Cancelar", fontSize = 16.sp)
             }
         }
     )

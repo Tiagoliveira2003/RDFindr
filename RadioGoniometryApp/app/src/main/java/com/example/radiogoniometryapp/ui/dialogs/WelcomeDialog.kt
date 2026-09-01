@@ -17,7 +17,7 @@ fun WelcomeDialog(onNewProject: () -> Unit, onResumeProject: () -> Unit) {
         },
         text = {
             Text(
-                "Start a new project or resume an existing one.",
+                "Começar novo projeto ou retomar projeto existente.",
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -32,13 +32,13 @@ fun WelcomeDialog(onNewProject: () -> Unit, onResumeProject: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text("New Project", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Novo Projeto", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onResumeProject,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Resume Project", fontSize = 16.sp)
+                    Text("Retomar Projeto", fontSize = 16.sp)
                 }
             }
         }

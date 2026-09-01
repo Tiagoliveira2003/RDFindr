@@ -1,0 +1,79 @@
+@startuml
+'https://plantuml.com/deployment-diagram
+
+!pragma layout smetana
+
+skinparam defaultFontSize 13
+skinparam rectangleFontStyle bold
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+
+' ─────────────────────────────────────────
+' VIEW LAYER
+' ─────────────────────────────────────────
+
+rectangle "View" as VIEW #LightBlue {
+    rectangle "MainActivity" as MA
+    rectangle "Map\n(Composable)" as MAP
+    rectangle "Panels\n(Position,\nMeasurements,\nTarget, Selected)" as PANELS
+    rectangle "Buttons\n(ActionButtons,\nMenuButtons)" as BUTTONS
+    rectangle "Dialogs\n(Welcome, Export,\nOpen, Close, Clear,\nDelete)" as DIALOGS
+}
+
+' ─────────────────────────────────────────
+' VIEWMODEL LAYER
+' ─────────────────────────────────────────
+
+rectangle "ViewModel" as VM #LightGreen {
+    rectangle "MainViewModel\n(app state, history,\nproject, dialogs)" as MVM
+    rectangle "LocationViewModel\n(GPS, compass)" as LVM
+}
+
+' ─────────────────────────────────────────
+' DATA LAYER
+' ─────────────────────────────────────────
+
+rectangle "Data" as DATA #LightYellow {
+    rectangle "ProjectManager" as PM
+    rectangle "ProjectStorage" as PS
+    rectangle "CSVManager" as CSV
+    rectangle "KMZManager" as KMZ
+    rectangle "Triangulation" as TRIANG
+}
+
+' ─────────────────────────────────────────
+' SENSORS / SYSTEM
+' ─────────────────────────────────────────
+
+rectangle "Android Services" as SERVICES #LightGray {
+    rectangle "GPS\n(FusedLocationProvider)" as GPS
+    rectangle "Compass\n(SensorManager)" as COMPASS
+    rectangle "File System\n(External Storage)" as FS
+    rectangle "Map Tiles\n(osmdroid / OSM)" as OSM
+}
+
+' ─────────────────────────────────────────
+' RELATIONS
+' ─────────────────────────────────────────
+
+VIEW -down-> VM : observes state\ninvokes actions
+VM -down-> DATA : orchestrates\npersistence
+DATA -down-> SERVICES : reads / writes
+
+MA -[hidden]right- MAP
+MAP -[hidden]right- PANELS
+PANELS -[hidden]right- BUTTONS
+BUTTONS -[hidden]right- DIALOGS
+
+MVM -[hidden]right- LVM
+
+PM -[hidden]right- PS
+PS -[hidden]right- KMZ
+KMZ -[hidden]right- TRIANG
+
+GPS -[hidden]right- COMPASS
+COMPASS -[hidden]right- FS
+FS -[hidden]right- OSM
+
+@enduml

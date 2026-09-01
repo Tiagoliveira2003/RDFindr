@@ -1,0 +1,21 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Press Save
+activate Sys
+
+alt Project file already exists
+    Sys --> Op : Project saved\n(CSV + KMZ files overwritten)
+else No project file yet
+    Sys --> Op : Export dialog shown
+    note right: See SSD2 — Export New Project
+end
+
+deactivate Sys
+
+@enduml

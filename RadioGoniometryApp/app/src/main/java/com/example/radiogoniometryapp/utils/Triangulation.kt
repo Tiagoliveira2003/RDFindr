@@ -1,6 +1,5 @@
 package com.example.radiogoniometryapp.utils
 
-import android.util.Log
 import com.example.radiogoniometryapp.model.Measurement
 import org.osmdroid.util.GeoPoint
 import kotlin.math.*
@@ -77,6 +76,7 @@ object Triangulation {
         val dLon13 =
             atan2(sin(brng13) * sin(dist13) * cos(lat1), cos(dist13) - sin(lat1) * sin(lat3))
         val lon3 = lon1 + dLon13
+
         if (dist13 < 0.0) return null
 
         val distanceKm = dist13 * 6371.0
@@ -111,8 +111,6 @@ object Triangulation {
                 }
             }
         }
-
-        Log.d("TRIANGULATION", "Found ${intersections.size} intersections")
 
         val cluster = findMainCluster(intersections)
         val weighted = calculateWeights(cluster)

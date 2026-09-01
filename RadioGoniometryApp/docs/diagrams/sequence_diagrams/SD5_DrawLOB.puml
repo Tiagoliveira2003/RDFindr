@@ -1,0 +1,50 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant ActionButtons
+participant MainViewModel
+participant Map
+participant MeasurementRenderer
+participant TriangulationRenderer
+
+Op -> ActionButtons : Press\n"Draw LOB"
+activate ActionButtons
+
+ActionButtons -> MainViewModel : createAndAddMeasurement(\nlatitude, longitude, azimuth)
+deactivate ActionButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : Calculate nextColorIndex
+MainViewModel -> MainViewModel : Create Measurement(\nlat, lon, azimuth,\ncolorIndex, timestamp)
+MainViewModel -> MainViewModel : capturedMeasurements\n.add(measurement)
+MainViewModel -> MainViewModel : history.add(DrawBarrier)
+
+deactivate MainViewModel
+
+note over Map
+    Map observes
+    capturedMeasurements
+    state.
+    Recomposition is
+    triggered automatically.
+end note
+
+activate Map
+
+Map -> MeasurementRenderer : render(measurements,\nselectedMeasurement)
+activate MeasurementRenderer
+MeasurementRenderer --> Map
+deactivate MeasurementRenderer
+
+Map -> TriangulationRenderer : render(\ntriangulationResult)
+activate TriangulationRenderer
+TriangulationRenderer --> Map
+deactivate TriangulationRenderer
+
+deactivate Map
+
+@enduml

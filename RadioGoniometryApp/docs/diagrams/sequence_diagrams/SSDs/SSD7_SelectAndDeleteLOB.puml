@@ -1,0 +1,20 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Tap LOB on map
+activate Sys
+
+Sys --> LOB : selected\n(delete button shown)
+
+Op -> Sys : Press Delete LOB
+
+Sys --> Op : LOB removed from map\ntriangulation updated
+
+deactivate Sys
+
+@enduml

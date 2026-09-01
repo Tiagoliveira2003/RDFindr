@@ -3,11 +3,11 @@ package com.example.radiogoniometryapp.ui.renderer
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.example.radiogoniometryapp.model.Measurement
-import com.example.radiogoniometryapp.ui.LineMarkerCache
-import com.example.radiogoniometryapp.ui.LobColor
-import com.example.radiogoniometryapp.ui.MeasurementOverlay
-import com.example.radiogoniometryapp.ui.MeasurementOverlayCache
-import com.example.radiogoniometryapp.ui.calculateEndPoint
+import com.example.radiogoniometryapp.ui.map.LineMarkerCache
+import com.example.radiogoniometryapp.ui.map.LobColor
+import com.example.radiogoniometryapp.ui.map.MeasurementOverlay
+import com.example.radiogoniometryapp.ui.map.MeasurementOverlayCache
+import com.example.radiogoniometryapp.ui.map.calculateEndPoint
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView

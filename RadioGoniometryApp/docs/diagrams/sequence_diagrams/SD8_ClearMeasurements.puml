@@ -1,0 +1,49 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Clear Measurements
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MenuButtons
+participant MainViewModel
+participant ClearConfirmDialog
+
+note over MenuButtons
+    Clear button is only enabled when
+    capturedMeasurements is not empty.
+end note
+
+Op -> MenuButtons : Press Clear
+activate MenuButtons
+
+MenuButtons -> MainViewModel : showClearDialog()
+deactivate MenuButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : showClearConfirmDialog = true
+deactivate MainViewModel
+
+Op -> ClearConfirmDialog : Press "Clear All"
+activate ClearConfirmDialog
+
+ClearConfirmDialog -> MainViewModel : clearMeasurements()
+deactivate ClearConfirmDialog
+activate MainViewModel
+
+MainViewModel -> MainViewModel : history.add(Clear(capturedMeasurements))
+MainViewModel -> MainViewModel : capturedMeasurements.clear()
+MainViewModel -> MainViewModel : selectedMeasurement = null
+MainViewModel -> MainViewModel : showClearConfirmDialog = false
+
+deactivate MainViewModel
+
+note over Op
+    Map, MeasurementRenderer and TriangulationRenderer
+    observe capturedMeasurements state.
+    All overlays are removed automatically on recomposition.
+end note
+
+@enduml

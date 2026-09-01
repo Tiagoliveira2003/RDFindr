@@ -7,29 +7,19 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class ProjectStorage {
+class ProjectStorage(private val context: Context) {
     companion object {
         private const val TIMESTAMP_PATTERN = "yyyyMMdd_HHmm"
     }
 
-    fun documentDirectory(context: Context): File {
-        return context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
-            ?: throw IllegalStateException("Document directory unavailable")
-    }
+    fun documentDirectory(): File = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)!!
 
-    fun createNewProjectCsvFile(context: Context, jobName: String): File {
-        val timestamp = timestamp()
+    fun createNewProjectCsvFile(jobName: String): File =
+        File(documentDirectory(), "${jobName.replace(" ", "_")}_${timestamp()}.csv")
 
-        return File(documentDirectory(context), "${jobName.replace(" ", "_")}_${timestamp}.csv")
-    }
-
-    fun createNewProjectKmlFile(context: Context, jobName: String): File {
-        val timestamp = timestamp()
-
-        return File(documentDirectory(context), "${jobName.replace(" ", "_")}_${timestamp}.kmz")
-    }
+    fun createNewProjectKmlFile(jobName: String): File =
+        File(documentDirectory(), "${jobName.replace(" ", "_")}_${timestamp()}.kmz")
 
     private fun timestamp(): String =
-        SimpleDateFormat(TIMESTAMP_PATTERN, Locale.getDefault())
-            .format(Date())
+        SimpleDateFormat(TIMESTAMP_PATTERN, Locale.getDefault()).format(Date())
 }

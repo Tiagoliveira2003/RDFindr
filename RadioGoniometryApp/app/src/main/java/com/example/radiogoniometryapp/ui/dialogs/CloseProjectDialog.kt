@@ -11,23 +11,23 @@ fun CloseProjectDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Close Without Saving?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Fechar sem guardar?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         },
         text = {
             Text(
-                "You have unsaved changes.\nClosing now will permanently discard them.",
+                "Existem alterações não guardadas.\nFechar agora irá descartá-las permanentemente.",
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Close", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Fechar", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontSize = 16.sp)
+                Text("Cancelar", fontSize = 16.sp)
             }
         }
     )

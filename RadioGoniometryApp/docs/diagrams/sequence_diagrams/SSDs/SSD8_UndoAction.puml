@@ -1,0 +1,16 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Press Undo
+activate Sys
+
+Sys --> Op : Last reversible action undone\n(map updated)
+
+deactivate Sys
+
+@enduml

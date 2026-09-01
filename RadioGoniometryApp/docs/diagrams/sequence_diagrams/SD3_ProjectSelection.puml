@@ -1,0 +1,82 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Project Selection
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MenuButtons
+participant MainViewModel
+participant OpenProjectDialog
+participant ProjectManager
+participant CSVManager
+
+Op -> MenuButtons : Press Open Project
+activate MenuButtons
+
+MenuButtons -> MainViewModel : showOpenDialog(deletionEnabled = true)
+deactivate MenuButtons
+activate MainViewModel
+
+MainViewModel -> ProjectManager : listProjects()
+activate ProjectManager
+
+ProjectManager -> CSVManager : listSavedProjects()
+activate CSVManager
+CSVManager --> ProjectManager : List<File>
+deactivate CSVManager
+
+ProjectManager --> MainViewModel : List<File>
+deactivate ProjectManager
+
+MainViewModel -> MainViewModel : savedFiles = List<File>
+MainViewModel -> MainViewModel : showOpenDialog = true
+deactivate MainViewModel
+
+Op -> OpenProjectDialog : Select project
+activate OpenProjectDialog
+
+OpenProjectDialog -> MainViewModel : openProject(file)
+deactivate OpenProjectDialog
+activate MainViewModel
+
+MainViewModel -> MainViewModel : hasUnsavedChanges()?
+
+alt Unsaved changes exist
+    MainViewModel -> MainViewModel : pendingProjectToOpen = file
+    MainViewModel -> MainViewModel : showCloseProjectConfirmDialog = true
+    deactivate MainViewModel
+
+    note over Op: See SD5_CloseProject
+
+    Op -> MainViewModel : [confirmed via CloseProjectDialog]
+    activate MainViewModel
+    MainViewModel -> MainViewModel : resetCurrentProject()
+end
+
+MainViewModel -> ProjectManager : openProject(file)
+activate ProjectManager
+
+ProjectManager -> CSVManager : importCSV(file)
+activate CSVManager
+CSVManager --> ProjectManager : SavedProject
+deactivate CSVManager
+
+ProjectManager --> MainViewModel : SavedProject
+deactivate ProjectManager
+
+MainViewModel -> MainViewModel : loadProject(file, savedProject)
+note right
+    capturedMeasurements = savedProject.measurements
+    jobName = savedProject.jobName
+    currentProjectFile = file
+    lastSavedMeasurementsCount = measurements.size
+end note
+
+MainViewModel -> MainViewModel : showOpenDialog = false
+
+deactivate MainViewModel
+
+@enduml

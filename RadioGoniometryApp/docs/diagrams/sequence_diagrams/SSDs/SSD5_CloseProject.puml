@@ -1,0 +1,21 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Press Close Project
+activate Sys
+
+alt Unsaved changes exist
+    Sys --> Op : Confirmation dialog shown
+    Op -> Sys : Confirm close
+end
+
+Sys --> Op : Map cleared\nWelcome screen shown
+
+deactivate Sys
+
+@enduml

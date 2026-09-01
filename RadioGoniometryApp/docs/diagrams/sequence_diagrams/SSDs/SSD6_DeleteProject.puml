@@ -1,0 +1,20 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Press Delete on project
+activate Sys
+
+Sys --> Op : Confirmation dialog shown
+
+Op -> Sys : Confirm deletion
+
+Sys --> Op : Project removed from list\n(CSV and KMZ files deleted)
+
+deactivate Sys
+
+@enduml

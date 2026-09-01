@@ -1,0 +1,88 @@
+@startuml
+'https://plantuml.com/class-diagram
+!pragma layout smetana
+
+top to bottom direction
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam linetype ortho
+skinparam packagePadding 10
+skinparam classPadding 5
+
+' =============================================================================
+' MODEL
+' =============================================================================
+
+package "model" {
+    class Measurement
+    class SavedProject
+    class EstimatedTarget
+}
+
+' =============================================================================
+' PROJECT
+' =============================================================================
+
+package "project" {
+    class ProjectManager
+    class ProjectStorage
+}
+
+' =============================================================================
+' UTILS
+' =============================================================================
+
+package "utils" {
+    class CSVManager <<object>>
+    class KMZManager <<object>>
+    class Triangulation <<object>>
+    class IntersectionResult
+    class WeightedIntersection
+}
+
+' =============================================================================
+' LOCATION
+' =============================================================================
+
+package "location" {
+    class Compass
+    class LocationProvider
+}
+
+' =============================================================================
+' VIEWMODEL
+' =============================================================================
+
+package "viewmodel" {
+    class MainViewModel
+    class LocationViewModel
+    enum HistoryAction
+}
+
+' =============================================================================
+' RELATIONS
+' =============================================================================
+
+MainViewModel ---> ProjectManager : uses >
+MainViewModel --> HistoryAction : history >
+
+ProjectManager --> ProjectStorage : uses >
+ProjectManager -right-> CSVManager : uses >
+ProjectManager --> KMZManager : uses >
+
+CSVManager ..> Triangulation : uses >
+
+Triangulation -down-> IntersectionResult : produces >
+IntersectionResult *-- WeightedIntersection
+
+LocationViewModel --> Compass : uses >
+LocationViewModel --> LocationProvider : uses >
+
+SavedProject *-- Measurement
+EstimatedTarget .left.> IntersectionResult : derived from >
+
+"viewmodel" -[hidden]down- "project"
+
+
+@enduml

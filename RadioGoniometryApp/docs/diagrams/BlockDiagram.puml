@@ -1,0 +1,78 @@
+@startuml
+'https://plantuml.com/component-diagram
+
+!pragma layout smetana
+
+skinparam defaultFontSize 13
+skinparam componentFontStyle bold
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam padding 6
+
+' ================================================================
+' INPUTS
+' ================================================================
+
+rectangle "Devise Sensors" as Sensors {
+    component "GPS\n(FusedLocationProvider)" as GPS
+    component "Rotation Sensor\n(TYPE_GAME_ROTATION_VECTOR)" as Compass
+}
+
+' ================================================================
+' CORE MODULES
+' ================================================================
+
+rectangle "Application" as App {
+    component "Measurement\nCapture Module" as Capture {
+        component "LocationViewModel" as LVM
+    }
+
+    component "Project\nManagement Module" as ProjMgmt {
+        component "MainViewModel" as MVM
+        component "ProjectManager" as PM
+    }
+
+    component "Map View\nModule" as MapModule {
+        component "Map (osmdroid/OSM)" as Map
+        component "MeasurementRenderer" as MR
+        component "TriangulationRenderer" as TR
+    }
+
+    component "Triangulation\nEngine" as Triang {
+        component "Triangulation" as TA
+    }
+
+    component "Export\nModule" as Export {
+        component "CSVManager" as CSV
+        component "KMZManager" as KMZ
+    }
+}
+
+' ================================================================
+' OUTPUT FILES
+' ================================================================
+
+rectangle "Output Files" as Output {
+    component "CSV File\n(tabular data)" as CSVFile
+    component "KMZ File\n(geospatial data)" as KMZFile
+}
+
+' ================================================================
+' RELATIONS
+' ================================================================
+
+GPS --> Capture : GPS position
+Compass --> Capture : azimuth
+
+Capture --> ProjMgmt : Measurement
+ProjMgmt --> MapModule : measurements state
+ProjMgmt --> Export : measurements + metadata
+
+MapModule --> Triang : measurements
+Triang --> MapModule : IntersectionResult
+
+Export --> CSVFile
+Export --> KMZFile
+
+@enduml

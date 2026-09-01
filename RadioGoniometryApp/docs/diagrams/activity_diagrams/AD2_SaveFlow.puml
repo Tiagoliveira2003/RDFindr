@@ -1,0 +1,69 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+start
+
+:User presses Save;
+
+if (currentProjectFile exists?) then (yes)
+
+    ' ============================================================================================================
+    ' QUICK SAVE
+    ' ============================================================================================================
+
+    partition "quickSave" {
+        :MainViewModel.quickSave();
+        :ProjectManager.quickSave(file, jobName, measurements);
+
+        fork
+            :CSVManager.exportCSV\n(overwrites existing file);
+        fork again
+            :KMZManager.exportKMZ\n(overwrites existing KMZ);
+        end fork
+
+        :lastSavedMeasurementsCount = measurements.size;
+    }
+
+    :Show "Alterações guardadas!";
+
+else (no)
+
+    ' ============================================================================================================
+    ' EXPORT NEW PROJECT
+    ' ============================================================================================================
+
+    :Show ExportDialog\n(user enters project name);
+    :User confirms name;
+
+    partition "exportNewProject" {
+        :MainViewModel.exportNewProject(desiredName);
+        :ProjectManager.resolveUniqueProjectName(desiredName);
+
+        if (name already exists?) then (yes)
+            :Append counter suffix\ne.g. "Project (1)", "Project (2)", ...;
+        endif
+
+        :resolvedName confirmed;
+
+        :ProjectStorage.createNewProjectCsvFile(resolvedName);
+        :ProjectStorage.createNewProjectKmzFile(resolvedName);
+
+        fork
+            :CSVManager.exportCSV(newFile);
+        fork again
+            :KMZManager.exportKMZ(new KMZ file);
+        end fork
+
+        :currentProjectFile = csvFile;
+        :jobName = resolvedName;
+        :lastSavedMeasurementsCount = measurements.size;
+        :hideExportDialog();
+    }
+
+    :Show "'<jobName>' guardado!";
+
+endif
+
+stop
+
+@enduml

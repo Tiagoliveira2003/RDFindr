@@ -1,35 +1,47 @@
 package com.example.radiogoniometryapp
 
-import android.annotation.SuppressLint
+import android.Manifest
 import android.content.Context
 import android.content.Intent
-import com.example.radiogoniometryapp.ui.Map
+import android.content.pm.PackageManager
+import com.example.radiogoniometryapp.ui.map.Map
 
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
@@ -37,48 +49,61 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.radiogoniometryapp.model.EstimatedTarget
 import com.example.radiogoniometryapp.project.ProjectManager
-import com.example.radiogoniometryapp.ui.LobColor
+import com.example.radiogoniometryapp.ui.map.LobColor
 import com.google.android.gms.location.LocationServices
-import com.example.radiogoniometryapp.ui.components.ActionButtons
-import com.example.radiogoniometryapp.ui.components.MeasurementsPanel
-import com.example.radiogoniometryapp.ui.components.MenuButtons
-import com.example.radiogoniometryapp.ui.components.PositionPanel
-import com.example.radiogoniometryapp.ui.components.SelectedMeasurementPanel
-import com.example.radiogoniometryapp.ui.components.TargetPanel
+import com.example.radiogoniometryapp.ui.components.buttons.ActionButtons
+import com.example.radiogoniometryapp.ui.components.panels.MeasurementsPanel
+import com.example.radiogoniometryapp.ui.components.buttons.MenuButtons
+import com.example.radiogoniometryapp.ui.components.panels.PositionPanel
+import com.example.radiogoniometryapp.ui.components.panels.SelectedMeasurementPanel
+import com.example.radiogoniometryapp.ui.components.panels.TargetPanel
 import com.example.radiogoniometryapp.ui.dialogs.ClearConfirmDialog
 import com.example.radiogoniometryapp.ui.dialogs.CloseProjectDialog
 import com.example.radiogoniometryapp.ui.dialogs.DeleteProjectDialog
 import com.example.radiogoniometryapp.ui.dialogs.ExportDialog
 import com.example.radiogoniometryapp.ui.dialogs.OpenProjectDialog
 import com.example.radiogoniometryapp.ui.dialogs.WelcomeDialog
-import com.example.radiogoniometryapp.utils.CSVManager
+import com.example.radiogoniometryapp.viewmodel.LocationViewModel
+import com.example.radiogoniometryapp.viewmodel.MainViewModel
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-    @SuppressLint("DefaultLocale")
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // ===== [SERVICES & CONFIG] =======================================================================================================
+        // =====================================================================================================================
+        // ANDROID SERVICES
+        // =====================================================================================================================
+
         // Create an object that communicates with the GPS hardware
         val fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
         window.statusBarColor = android.graphics.Color.TRANSPARENT
         window.navigationBarColor = android.graphics.Color.TRANSPARENT
+
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
         }
 
-        setContent {
+        // =====================================================================================================================
+        // COMPOSE
+        // =====================================================================================================================
 
-            // ===== [ APP STATE & PERSISTENCE ] ===========================================================================================
-            val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
+        setContent {
             val context = LocalContext.current
 
-            val projectManager = remember { ProjectManager() }
+            // =================================================================================================================
+            // DEPENDENCIES
+            // =================================================================================================================
+
+            val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
+
+            val projectManager = remember { ProjectManager(applicationContext) }
+
             val viewModel: MainViewModel = viewModel(
                 factory = object : ViewModelProvider.Factory {
                     @Suppress("UNCHECKED_CAST")
@@ -87,45 +112,87 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             )
+
             val locationViewModel: LocationViewModel = viewModel()
 
+            // =================================================================================================================
+            // VIEWMODEL STATE
+            // =================================================================================================================
+
             val capturedMeasurements = viewModel.capturedMeasurements
+            val selectedMeasurement = viewModel.selectedMeasurement
 
-            var selectedMeasurement by viewModel::selectedMeasurement
-            var estimatedTarget by remember { mutableStateOf<EstimatedTarget?>(null) }
+            val currentProjectFile = viewModel.currentProjectFile
 
-            var currentProjectFile by viewModel::currentProjectFile
-            var lastSavedMeasurementsCount by viewModel::lastSavedMeasurementsCount
-            var jobName by viewModel::jobName
+            val jobName = viewModel.jobName
 
-            var isMenuExpanded by viewModel::isMenuExpanded
+            val isMenuExpanded = viewModel.isMenuExpanded
 
             // Dialogs
-            var showWelcomeDialog by viewModel::showWelcomeDialog
-            var showExportDialog by viewModel::showExportDialog
-            var showOpenDialog by viewModel::showOpenDialog
-            var showClearConfirmDialog by viewModel::showClearConfirmDialog
-            var showCloseProjectConfirmDialog by viewModel::showCloseProjectConfirmDialog
-            var showDeleteConfirm by viewModel::showDeleteConfirm
+            val showWelcomeDialog = viewModel.showWelcomeDialog
+            val showExportDialog = viewModel.showExportDialog
+            val showOpenDialog = viewModel.showOpenDialog
+            val showClearConfirmDialog = viewModel.showClearConfirmDialog
+            val showCloseProjectConfirmDialog = viewModel.showCloseProjectConfirmDialog
+            val showDeleteConfirm = viewModel.showDeleteConfirm
 
             // Delete/Open
-            var projectToDelete by viewModel::projectToDelete
-            var isDeletionEnabled by viewModel::isDeletionEnabled
-            var savedFiles by viewModel::savedFiles
+            val projectToDelete = viewModel.projectToDelete
+            val savedFiles = viewModel.savedFiles
             val canUndo = viewModel.canUndo
 
-            // ===== [ LOCATION SENSORS (GPS) ] ============================================================================================
+            // =================================================================================================================
+            // MAP / TARGET STATE
+            // =================================================================================================================
+
+            var estimatedTarget by remember { mutableStateOf<EstimatedTarget?>(null) }
+
+            // =================================================================================================================
+            // LOCATION
+            // =================================================================================================================
+
             // Store initial coordinates (Rotunda da Boavista)
             val latitude = locationViewModel.latitude
             val longitude = locationViewModel.longitude
             val locationFixed = locationViewModel.locationFixed
 
+            val locationPermissionLauncher =
+                rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) { permissions ->
+                    val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+                            || permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+                    if (granted) {
+                        locationViewModel.initializeLocation(fusedLocationClient, sharedPrefs)
+                    }
+                }
+
             LaunchedEffect(Unit) {
-                locationViewModel.initializeLocation(fusedLocationClient, sharedPrefs)
+                val fineGranted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_FINE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+                val coarseGranted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+                if (fineGranted || coarseGranted) {
+                    locationViewModel.initializeLocation(fusedLocationClient, sharedPrefs)
+                } else {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
             }
 
-            // ===== [ ORIENTATION SENSORS (COMPASS) ] =====================================================================================
-            // Azimuth from sensor
+            // =================================================================================================================
+            // COMPASS
+            // =================================================================================================================
+
             val rawAzimuth = locationViewModel.rawAzimuth
 
             // Animated azimuth for smooth transition between measurements
@@ -143,6 +210,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // =================================================================================================================
+            // COMMON TEXT STYLE
+            // =================================================================================================================
+
             val textStyle = TextStyle(
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
@@ -150,9 +221,16 @@ class MainActivity : ComponentActivity() {
                 color = Color.Black
             )
 
+            // =================================================================================================================
+            // MAIN UI
+            // =================================================================================================================
+
             Box(modifier = Modifier.fillMaxSize()) {
 
-                // ===== [ MAP VIEW ] ======================================================================================================
+                // =============================================================================================================
+                // MAP
+                // =============================================================================================================
+
                 Map(
                     latitude = latitude,
                     longitude = longitude,
@@ -161,13 +239,15 @@ class MainActivity : ComponentActivity() {
                     mapTrigger = locationViewModel.mapTrigger,
                     measurements = capturedMeasurements,
                     selectedMeasurement = selectedMeasurement,
-                    onMeasurementSelected = { selectedMeasurement = it },
+                    onMeasurementSelected = { viewModel.selectMeasurement(it) },
                     onEstimatedTargetChanged = { estimatedTarget = it },
                     modifier = Modifier.blur(if (showWelcomeDialog) 10.dp else 0.dp),
                 )
 
-                // ===== [ DATA OVERLAY ] ==================================================================================================
-                // Left side
+                // =============================================================================================================
+                // LEFT DATA PANEL
+                // =============================================================================================================
+
                 Column(
                     modifier = Modifier
                         .padding(16.dp)
@@ -194,6 +274,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // =============================================================================================================
+                // RIGHT DATA PANEL
+                // =============================================================================================================
+
                 Column(
                     modifier = Modifier
                         .padding(16.dp)
@@ -202,7 +286,7 @@ class MainActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     horizontalAlignment = Alignment.End
                 ) {
-                    // Position column (right column)
+                    // Position column
                     PositionPanel(
                         latitude = latitude,
                         longitude = longitude,
@@ -221,161 +305,178 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // ===== [ INTERACTIVE CONTROLS: MENU ] ====================================================================================
+                // =============================================================================================================
+                // MENU
+                // =============================================================================================================
+
                 MenuButtons(
                     isMenuExpanded = isMenuExpanded,
                     currentProjectFileExists = currentProjectFile != null,
                     canUndo = canUndo,
-
-                    onToggleMenu = { isMenuExpanded = !isMenuExpanded },
-
+                    hasMeasurements = capturedMeasurements.isNotEmpty(),
+                    onToggleMenu = { viewModel.toggleMenu() },
                     onUndo = {
                         if (!viewModel.undoLastAction()) {
-                            Toast.makeText(context, "No action to undo", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Sem ações para desfazer", Toast.LENGTH_SHORT)
+                                .show()
                         }
-                        isMenuExpanded = false
-                    },
 
+                        viewModel.closeMenu()
+                    },
                     onTest = {
                         viewModel.loadTestMeasurements()
-
-                        isMenuExpanded = false
+                        viewModel.closeMenu()
                     },
-
                     onOpen = {
-                        savedFiles = projectManager.listProjects(context)
-                        isDeletionEnabled = true
-                        showOpenDialog = true
-                        isMenuExpanded = false
+                        viewModel.showOpenDialog(deletionEnabled = true)
+                        viewModel.closeMenu()
                     },
-
                     onSave = {
-                        viewModel.quickSave(
-                            context = context,
-                            onNeedExport = { showExportDialog = true }
-                        )
+                        if (!viewModel.quickSave()) {
+                            viewModel.showExportDialog()
+                        } else {
+                            Toast.makeText(context, "Alterações guardadas!", Toast.LENGTH_SHORT)
+                                .show()
+                        }
 
-                        isMenuExpanded = false
+                        viewModel.closeMenu()
                     },
-
                     onClose = {
-                        val hasUnsavedChanges =
-                            capturedMeasurements.size != lastSavedMeasurementsCount ||
-                                    (currentProjectFile == null && capturedMeasurements.isNotEmpty())
-
-                        if (hasUnsavedChanges) {
-                            showCloseProjectConfirmDialog = true
+                        if (viewModel.hasUnsavedChanges()) {
+                            viewModel.showCloseProjectDialog()
                         } else {
                             viewModel.resetCurrentProject()
-
-                            viewModel.pendingProjectToOpen?.let { file ->
-                                val data = projectManager.openProject(file)
-
-                                viewModel.loadProject(file, data)
-
-                                Toast.makeText(
-                                    context,
-                                    "Resumed: ${viewModel.jobName}",
-                                    Toast.LENGTH_SHORT
-                                )
-                                    .show()
-
-                                viewModel.setPendingProject(null)
-                            } ?: run {
-                                showWelcomeDialog = true
-                            }
+                            viewModel.showWelcomeDialog()
                         }
 
-                        isMenuExpanded = false
+                        viewModel.closeMenu()
                     },
-
                     onClear = {
-                        if (capturedMeasurements.isNotEmpty()) {
-                            showClearConfirmDialog = true
-                        }
-                        isMenuExpanded = false
+                        viewModel.showClearDialog()
+                        viewModel.closeMenu()
                     }
                 )
 
-                // ===== [ INTERACTIVE CONTROLS: ACTIONS ]
+                // =============================================================================================================
+                // ACTION BUTTONS
+                // =============================================================================================================
+
                 ActionButtons(
                     selectedMeasurement = selectedMeasurement,
-                    capturedMeasurements = capturedMeasurements,
-                    onAddMeasurement = { measurement -> viewModel.addMeasurement(measurement) },
                     locationFixed = locationFixed,
-                    latitude = latitude,
-                    longitude = longitude,
-                    rawAzimuth = rawAzimuth,
-                    context = context,
-                    onDeleteMeasurement = { measurement -> viewModel.deleteMeasurement(measurement) },
+                    onDrawLob = {
+                        viewModel.createAndAddMeasurement(
+                            latitude,
+                            longitude,
+                            rawAzimuth
+                        )
+                    },
+                    onDeleteMeasurement = { viewModel.deleteMeasurement(it) },
                     onCenterMap = { locationViewModel.centerMap() }
                 )
 
-                // ===== [ DIALOGS & PROJECT MANAGEMENT ] ==================================================================================
-                // Dialog to save project
+                // =============================================================================================================
+                // CURRENT OPEN PROJECT BAR
+                // =============================================================================================================
+                if (showWelcomeDialog || showOpenDialog) {
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = 65.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Box(modifier = Modifier.wrapContentWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .shadow(elevation = 2.dp, shape = RoundedCornerShape(8.dp))
+                                    .background(
+                                        Color(0xFFF3F3F3).copy(alpha = 0.8f),
+                                        RoundedCornerShape(8.dp)
+                                    )
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFFF3F3F3).copy(alpha = 0.8f))
+                            ) {
+                                Text(
+                                    text = if (currentProjectFile != null) jobName else "Novo Projeto",
+                                    color = Color.Black,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFamily = FontFamily.Monospace,
+                                    modifier = Modifier.padding(
+                                        horizontal = 12.dp,
+                                        vertical = 6.dp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // =====================================================================================================================
+                // EXPORT DIALOG
+                // =====================================================================================================================
+
                 if (showExportDialog) {
                     ExportDialog(
                         jobName = jobName,
-                        onJobNameChange = { jobName = it },
-                        onDismiss = { showExportDialog = false },
+                        onJobNameChange = { viewModel.updateJobName(it) },
+                        onDismiss = { viewModel.hideExportDialog() },
                         onSave = {
-                            val resolvedName = resolveUniqueProjectName(
-                                context = context,
-                                projectManager = projectManager,
-                                desiredName = jobName
-                            )
-
-                            if (resolvedName != jobName) {
-                                viewModel.jobName = resolvedName
-                            }
-
-                            currentProjectFile = projectManager.exportNewProject(
-                                context = context,
-                                jobName = resolvedName,
-                                measurements = capturedMeasurements
-                            )
-
-                            lastSavedMeasurementsCount = capturedMeasurements.size
+                            viewModel.exportNewProject(viewModel.jobName)
 
                             Toast.makeText(
                                 context,
-                                "'$resolvedName' saved! Access the CSV and KMZ in the project options.",
+                                "'${viewModel.jobName}' guardado! " + "Acessa ao CSV e ao KMZ nas opções do projeto.",
                                 Toast.LENGTH_LONG
                             ).show()
-
-                            showExportDialog = false
                         }
                     )
                 }
 
-                // Dialog to confirm the deletion of all measurements of a project
+                // =====================================================================================================================
+                // CLEAR DIALOG
+                // =====================================================================================================================
+
                 if (showClearConfirmDialog) {
                     ClearConfirmDialog(
-                        onDismiss = { showClearConfirmDialog = false },
+                        onDismiss = { viewModel.hideClearDialog() },
                         onConfirm = {
                             viewModel.clearMeasurements()
-                            showClearConfirmDialog = false
-                            Toast.makeText(context, "Map Cleared!", Toast.LENGTH_SHORT).show()
+                            viewModel.hideClearDialog()
+                            Toast.makeText(context, "Mapa limpo!", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }
+
+                // =====================================================================================================================
+                // CLOSE PROJECT DIALOG
+                // =====================================================================================================================
 
                 if (showCloseProjectConfirmDialog) {
                     CloseProjectDialog(
-                        onDismiss = { showCloseProjectConfirmDialog = false },
+                        onDismiss = { viewModel.hideCloseProjectDialog() },
                         onConfirm = {
                             val pending = viewModel.pendingProjectToOpen
+
                             if (pending != null) {
                                 viewModel.resetCurrentProject()
+                                val project = viewModel.openProject(pending)
+                                viewModel.setPendingProject(null)
+                                viewModel.hideCloseProjectDialog()
 
                                 Toast.makeText(
                                     context,
-                                    "Resumed: ${viewModel.jobName}",
+                                    "Projeto retomado: ${project.jobName}",
                                     Toast.LENGTH_SHORT
                                 ).show()
-
-                                viewModel.setPendingProject(null)
-                                showCloseProjectConfirmDialog = false
                             } else {
                                 viewModel.closeProject()
                             }
@@ -383,52 +484,51 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                // Dialog to select project
+                // =====================================================================================================================
+                // OPEN PROJECT DIALOG
+                // =====================================================================================================================
+
                 if (showOpenDialog) {
                     OpenProjectDialog(
                         savedFiles = savedFiles,
                         activityWindow = window,
                         onDismiss = {
-                            showOpenDialog = false
-
-                            if (!isDeletionEnabled) showWelcomeDialog = true
+                            viewModel.hideOpenDialog()
                         },
 
                         onProjectSelected = { file ->
-                            val hasUnsavedChanges =
-                                capturedMeasurements.size != lastSavedMeasurementsCount ||
-                                        (currentProjectFile == null && capturedMeasurements.isNotEmpty())
-
-                            if (hasUnsavedChanges) {
+                            if (viewModel.hasUnsavedChanges()) {
                                 viewModel.setPendingProject(file)
-
-                                showOpenDialog = false
-                                showCloseProjectConfirmDialog = true
+                                viewModel.hideOpenDialog()
+                                viewModel.showCloseProjectDialog()
                             } else {
-                                viewModel.openProject(file)
-                                showOpenDialog = false
+                                val project = viewModel.openProject(file)
 
                                 Toast.makeText(
                                     context,
-                                    "Resumed: ${viewModel.jobName}",
+                                    "Projeto retomado: '${project.jobName}'",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                         },
 
                         onRenameClicked = { file, newCleanName ->
-                            val resolvedName = resolveUniqueProjectName(
-                                context = context,
-                                projectManager = projectManager,
-                                desiredName = newCleanName,
-                                excludeFile = file
-                            )
-                            viewModel.renameProject(context, file, resolvedName)
+                            val renamedFile =
+                                viewModel.renameProject(file = file, newCleanName = newCleanName)
+
+                            Toast.makeText(
+                                context,
+                                if (renamedFile != null) {
+                                    "Projeto renomeado com sucesso: '$newCleanName'!"
+                                } else {
+                                    "Erro ao renomear projeto."
+                                },
+                                Toast.LENGTH_SHORT
+                            ).show()
                         },
 
-                        onShareCsv = { file -> openFile(context, file, "text/csv") },
-
-                        onShareKmz = { file ->
+                        onOpenCsv = { file -> openFile(context, file, "text/csv") },
+                        onOpenKmz = { file ->
                             val kmzFile = File(file.parentFile, "${file.nameWithoutExtension}.kmz")
 
                             if (kmzFile.exists()) {
@@ -442,48 +542,76 @@ class MainActivity : ComponentActivity() {
                             }
                         },
 
-                        onDeleteClicked = { file ->
-                            projectToDelete = file
-                            showDeleteConfirm = true
-                        }
+                        onShareCsv = { file ->
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.provider",
+                                file
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/csv"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Partilhar CSV"))
+                        },
+                        onShareKmz = { file ->
+                            val kmz = viewModel.getKmzFile(file)
+                            if (kmz != null) {
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.provider",
+                                    kmz
+                                )
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/vnd.google-earth.kmz"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Partilhar KMZ"))
+                            } else {
+                                Toast.makeText(
+                                    context,
+                                    "Ficheiro KMZ não encontrado.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+
+                        onDeleteClicked = { viewModel.showDeleteDialog(it) }
                     )
                 }
 
-                // Dialog to confirm project deletion
+                // =====================================================================================================================
+                // DELETE PROJECT DIALOG
+                // =====================================================================================================================
+
                 if (showDeleteConfirm && projectToDelete != null) {
                     DeleteProjectDialog(
-                        project = projectToDelete!!,
-                        onDismiss = { showDeleteConfirm = false },
+                        project = projectToDelete,
+                        onDismiss = { viewModel.hideDeleteDialog() },
                         onConfirm = {
-                            projectToDelete?.let { file ->
-                                if (CSVManager.deleteProject(file)) {
-                                    Toast.makeText(context, "Project Deleted", Toast.LENGTH_SHORT)
-                                        .show()
+                            val file = projectToDelete
 
-                                    savedFiles = projectManager.listProjects(context)
-
-                                    if (currentProjectFile == file) {
-                                        viewModel.deleteCurrentProject()
-                                    }
-                                }
+                            if (viewModel.deleteProject(file)) {
+                                Toast.makeText(context, "Projeto eliminado.", Toast.LENGTH_SHORT)
+                                    .show()
                             }
 
-                            showDeleteConfirm = false
+                            viewModel.hideDeleteDialog()
                         }
                     )
                 }
 
-                // Dialog to choose between "New Project" or "Resume Project"
+                // =====================================================================================================================
+                // WELCOME DIALOG
+                // =====================================================================================================================
+
                 if (showWelcomeDialog) {
                     WelcomeDialog(
                         onNewProject = { viewModel.startNewProject() },
                         onResumeProject = {
-                            savedFiles = projectManager.listProjects(context)
-
-                            isDeletionEnabled = false
-
-                            showOpenDialog = true
-                            showWelcomeDialog = false
+                            viewModel.showOpenDialog(deletionEnabled = false)
                         }
                     )
                 }
@@ -492,30 +620,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun resolveUniqueProjectName(
-    context: Context,
-    projectManager: ProjectManager,
-    desiredName: String,
-    excludeFile: File? = null
-): String {
-    val existingNames = projectManager.listProjects(context)
-        .map { file ->
-            val raw = file.nameWithoutExtension
-            val regex = """_\d{8}_\d{4}$""".toRegex()
-            raw.replace(regex, "")
-        }
-        .toSet()
-
-    if (desiredName !in existingNames) return desiredName
-
-    var counter = 1
-    var candidate = "$desiredName ($counter)"
-    while (candidate in existingNames) {
-        counter++
-        candidate = "$desiredName ($counter)"
-    }
-    return candidate
-}
+// =====================================================================================================================================
+// FILE ACTIONS
+// =====================================================================================================================================
 
 private fun openFile(context: Context, file: File, mimeType: String) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
@@ -523,19 +630,6 @@ private fun openFile(context: Context, file: File, mimeType: String) {
         setDataAndType(uri, mimeType)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(intent)
-}
 
-private fun shareFile(context: Context, file: File, mimeType: String) {
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.provider",
-        file
-    )
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(intent, "Partilhar ficheiro"))
+    context.startActivity(intent)
 }

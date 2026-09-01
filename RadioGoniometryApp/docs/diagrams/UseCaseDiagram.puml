@@ -1,0 +1,54 @@
+@startuml
+'https://plantuml.com/use-case-diagram
+
+!pragma layout smetana
+
+title
+
+
+end title
+
+left to right direction
+
+:Field Operator: as op
+
+package "Project Administration" {
+    (UC 1 – Create project) as (CreateProject)
+    (UC 2 – Open project) as (OpenProject)
+    (UC 3 – Select project) as (SelectProject)
+    (UC 4 – Save project) as (SaveProject)
+    (UC 5 – Quick Save) as (QuickSave)
+    (UC 6 – Export New Project) as (ExportNewProject)
+    (UC 7 – Close project) as (CloseProject)
+    (UC 8 – Delete project) as (DeleteProject)
+}
+
+(OpenProject) ..> (SelectProject) : <<include>>
+(SaveProject) ..> (QuickSave) : <<extend>>
+(SaveProject) ..> (ExportNewProject) : <<extend>>
+
+op ---> (CreateProject)
+op ---> (OpenProject)
+op ---> (SaveProject)
+op ---> (CloseProject)
+op ---> (DeleteProject)
+
+package "Application Operation" {
+    (UC 9 – Draw LOB) as (DrawLOB)
+    (UC 10 – Select LOB) as (SelectLOB)
+    (UC 11 – Delete LOB) as (DeleteLOB)
+    (UC 12 – Undo last action) as (Undo)
+    (UC 13 – Clear map) as (Clear)
+    (UC 14 – Center map) as (Center)
+}
+
+(DeleteLOB) ..> (SelectLOB) : <<include>>
+
+op ---> (DrawLOB)
+op ---> (SelectLOB)
+op ---> (DeleteLOB)
+op ---> (Undo)
+op ---> (Clear)
+op ---> (Center)
+
+@enduml

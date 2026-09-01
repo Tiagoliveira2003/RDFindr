@@ -25,12 +25,28 @@ object CSVManager {
         }
     }
 
-    fun exportCSV(file: File, jobName: String, measurements: List<Measurement>): String? {
+    fun exportCSV(
+        file: File,
+        jobName: String,
+        measurements: List<Measurement>,
+        isNewProject: Boolean = false
+    ): String? {
         val displayDate =
             SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.US).format(Date())
         val dateFormat = SimpleDateFormat("dd-MM-yy", Locale.US)
         val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
+        val creationDate = try {
+            file.bufferedReader(UTF_16LE).use { reader ->
+                reader.lineSequence()
+                    .map { it.trimStart('\uFEFF') }
+                    .firstOrNull { it.startsWith("Data de Criação:") }
+                    ?.removePrefix("Data de Criação:")
+                    ?.trim()
+            }
+        } catch (e: Exception) {
+            null
+        } ?: displayDate
 
         return try {
             val BOM = "\uFEFF"
@@ -39,8 +55,11 @@ object CSVManager {
                 OutputStreamWriter(out, UTF_16LE).use { writer ->
                     writer.write(BOM)
                     writer.write("sep=;\r\n")
-                    writer.write("Trabalho: $jobName\r\n")
-                    writer.write("Data de Criação: $displayDate\r\n")
+                    writer.write("Projeto: $jobName\r\n")
+                    writer.write("Data de Criação: $creationDate\r\n")
+                    if (!isNewProject) {
+                        writer.write("Última Edição: $displayDate\r\n")
+                    }
                     writer.write("\r\n")
 
                     // Block 1 - Measurements
@@ -85,6 +104,8 @@ object CSVManager {
                         val centerLonStr = formatCoordinate(center.longitude)
                         writer.write("$centerLatStr;$centerLonStr;$confidenceStr\r\n")
                     }
+
+                    writer.flush()
                 }
             }
             file.absolutePath
@@ -114,8 +135,8 @@ object CSVManager {
                     when {
                         line.isBlank() -> {}
 
-                        line.startsWith("Trabalho:") -> {
-                            jobName = line.removePrefix("Trabalho:").trim()
+                        line.startsWith("Projeto:") -> {
+                            jobName = line.removePrefix("Projeto:").trim()
                         }
 
                         line.startsWith("sep=") || line.startsWith("Data de Criação") -> {}
@@ -124,6 +145,7 @@ object CSVManager {
                         line == "Interseções" -> section = Section.INTERSECTIONS
                         line == "Posição Estimada do Emissor" -> section = Section.ZONE
 
+                        line.startsWith("Última Edição") -> {}
                         line.startsWith("ID;Latitude") -> {}
                         line.startsWith("ID;Inters.") -> {}
                         line.startsWith("Latitude;Longitude;Confiança") -> {}
@@ -146,7 +168,7 @@ object CSVManager {
                                     } catch (e2: Exception) {
                                         null
                                     }
-                                } ?: 0L
+                                } ?: (System.currentTimeMillis() + importedList.size)
 
                                 val lat = parts[1].toDoubleOrNull()
                                 val lon = parts[2].toDoubleOrNull()
@@ -189,8 +211,8 @@ object CSVManager {
         return try {
             val csvDeleted = file.delete()
 
-            val kmlFile = File(file.absolutePath.replace(".csv", ".kml"))
-            if (kmlFile.exists()) kmlFile.delete()
+            val kmzFile = File(file.absolutePath.replace(".csv", ".kmz"))
+            if (kmzFile.exists()) kmzFile.delete()
 
             csvDeleted
         } catch (e: Exception) {

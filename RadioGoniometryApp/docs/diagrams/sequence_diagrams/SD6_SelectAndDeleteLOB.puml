@@ -1,0 +1,53 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Select And Delete LOB
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant Map
+participant MeasurementRenderer
+participant MainViewModel
+participant ActionButtons
+
+Op -> Map : Tap LOB on map
+activate Map
+
+Map -> MeasurementRenderer : hitTest(tapPosition, measurements)
+activate MeasurementRenderer
+MeasurementRenderer --> Map : measurement
+deactivate MeasurementRenderer
+
+Map -> MainViewModel : onMeasurementSelected(measurement)
+deactivate Map
+activate MainViewModel
+
+MainViewModel -> MainViewModel : selectedMeasurement = measurement
+deactivate MainViewModel
+
+note over ActionButtons
+    ActionButtons observes selectedMeasurement.
+    Delete button appears automatically on recomposition.
+end note
+
+Op -> ActionButtons : Press "Delete LOB"
+activate ActionButtons
+
+ActionButtons -> MainViewModel : deleteMeasurement(selectedMeasurement)
+deactivate ActionButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : capturedMeasurements.remove(measurement)
+MainViewModel -> MainViewModel : history.add(Delete(measurement))
+MainViewModel -> MainViewModel : selectedMeasurement = null
+
+deactivate MainViewModel
+
+note over Map
+    Map observes capturedMeasurements and selectedMeasurement.
+    Recomposition removes the LOB overlay automatically.
+end note
+
+@enduml

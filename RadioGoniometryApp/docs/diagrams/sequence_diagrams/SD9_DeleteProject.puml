@@ -1,0 +1,62 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Delete Project
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant OpenProjectDialog
+participant MainViewModel
+participant DeleteProjectDialog
+participant ProjectManager
+participant CSVManager
+
+Op -> OpenProjectDialog : Press Delete on project
+activate OpenProjectDialog
+
+OpenProjectDialog -> MainViewModel : showDeleteDialog(file)
+deactivate OpenProjectDialog
+activate MainViewModel
+
+MainViewModel -> MainViewModel : projectToDelete = file
+MainViewModel -> MainViewModel : showDeleteConfirm = true
+deactivate MainViewModel
+
+Op -> DeleteProjectDialog : Press "Delete"
+activate DeleteProjectDialog
+
+DeleteProjectDialog -> MainViewModel : deleteProject(file)
+deactivate DeleteProjectDialog
+activate MainViewModel
+
+MainViewModel -> ProjectManager : deleteProject(file)
+activate ProjectManager
+
+ProjectManager -> CSVManager : deleteProject(file)
+activate CSVManager
+note right: Deletes CSV and associated KMZ
+CSVManager --> ProjectManager : success
+deactivate CSVManager
+
+ProjectManager --> MainViewModel : success
+deactivate ProjectManager
+
+alt Deletion failed
+    MainViewModel --> Op : return false
+else Deletion succeeded
+    MainViewModel -> MainViewModel : savedFiles.remove(file)
+
+    alt Deleted file was the current open project
+        MainViewModel -> MainViewModel : resetCurrentProject()
+        MainViewModel -> MainViewModel : showWelcomeDialog = true
+    end
+
+    MainViewModel -> MainViewModel : projectToDelete = null
+    MainViewModel --> Op : return true
+end
+
+deactivate MainViewModel
+
+@enduml

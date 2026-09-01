@@ -11,23 +11,23 @@ fun ClearConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Clear Map?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Limpar Mapa?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         },
         text = {
             Text(
-                "All measurements will be erased.\nYou can revert this action using Undo.",
+                "Todas as medições serão apagadas.\nEsta ação pode ser revertida no menu de botões.",
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Clear All", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Limpar Mapa", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontSize = 16.sp)
+                Text("Cancelar", fontSize = 16.sp)
             }
         }
     )

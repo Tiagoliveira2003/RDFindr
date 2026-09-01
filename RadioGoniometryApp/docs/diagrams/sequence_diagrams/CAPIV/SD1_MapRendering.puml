@@ -1,0 +1,163 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Map Rendering — Implementation Detail
+
+autonumber
+
+participant "Map\n(Composable)" as Map
+participant MeasurementRenderer
+participant TriangulationRenderer
+participant MeasurementOverlayCache
+participant TriangulationOverlayCache
+participant LineMarkerCache
+participant Triangulation
+participant MapObjects
+
+' ==========================================
+' TRIGGER 1 - Measurements or selection changed
+' ==========================================
+
+note over Map
+    LaunchedEffect(measurements, selectedMeasurement)
+    fires on every state change.
+end note
+
+activate Map
+
+Map -> MeasurementRenderer : render(mapView, context,\nmeasurements, selectedMeasurement,\nonMeasurementSelected)
+activate MeasurementRenderer
+
+note over MeasurementRenderer
+    Ensures MapEventsOverlay exists at index 0
+    so tap-to-deselect works globally.
+end note
+
+MeasurementRenderer -> MeasurementOverlayCache : overlays.keys → existingIds
+activate MeasurementOverlayCache
+MeasurementOverlayCache --> MeasurementRenderer : Set<Long> (timestamps)
+deactivate MeasurementOverlayCache
+
+loop for each measurement
+    MeasurementRenderer -> MeasurementOverlayCache : overlays[timestamp]?
+    activate MeasurementOverlayCache
+    MeasurementOverlayCache --> MeasurementRenderer : overlay (or null)
+    deactivate MeasurementOverlayCache
+
+    alt Overlay already exists (cache hit)
+        MeasurementRenderer -> MeasurementRenderer : Update strokeWidth only\n(selected: 18f, normal: 8f)
+        note right
+            Avoids recreating the Polyline
+            and Marker — only width changes.
+        end note
+    else New Measurement (cache miss)
+        MeasurementRenderer -> MeasurementRenderer : Create Polyline\n(start → end, color, strokeWidth)
+        MeasurementRenderer -> LineMarkerCache : get(context, androidColor, size)
+        activate LineMarkerCache
+        LineMarkerCache --> MeasurementRenderer : Drawable (cached bitmap)
+        deactivate LineMarkerCache
+        MeasurementRenderer -> MeasurementRenderer : Create Marker\n(position, icon, click listener)
+        MeasurementRenderer -> MeasurementOverlayCache : overlays[timestamps] = MeasurementOverlay(line, marker, size)
+        MeasurementRenderer -> MeasurementRenderer : mapView.overlays.add(line)\nmapView.overlays.add(marker)
+    end
+end
+
+loop for each removed id (existingIds — current timestamps)
+    MeasurementRenderer -> MeasurementOverlayCache : overlays[id]
+    activate MeasurementOverlayCache
+    MeasurementOverlayCache --> MeasurementRenderer : MeasurementOverlay
+    deactivate MeasurementOverlayCache
+    MeasurementRenderer -> MeasurementRenderer : mapView.overlays.remove(line)\nmapView.overlays.remove(marker)
+    MeasurementRenderer -> MeasurementOverlayCache : overlays.remove(id)
+end
+
+MeasurementRenderer -> MeasurementRenderer : mapView.invalidate()
+deactivate MeasurementRenderer
+
+Map -> Triangulation : calculateAllIntersections(measurements)
+activate Triangulation
+Triangulation --> Map : IntersectionResult
+deactivate Triangulation
+
+Map -> TriangulationRenderer : render(mapView, context,\nresult, onEstimatedTargetChanged)
+activate TriangulationRenderer
+
+TriangulationRenderer -> TriangulationOverlayCache : overlays.forEach → mapView.overlays.remove
+activate TriangulationOverlayCache
+TriangulationOverlayCache --> TriangulationRenderer
+deactivate TriangulationOverlayCache
+TriangulationRenderer -> TriangulationOverlayCache : overlays.clear()
+
+note over TriangulationRenderer
+    Triangulation overlays are always fully
+    rebuilt — no cache, because intersection
+    points change with every new measurement.
+end note
+
+TriangulationRenderer -> TriangulationRenderer : drawIntersections()\n— one Marker per weighted intersection\n(size and alpha vary with weight)
+TriangulationRenderer -> TriangulationRenderer : drawPolygon()\n— Polygon over intersection points\n(only if ≥ 3 points)
+TriangulationRenderer -> TriangulationRenderer : drawEstimatedTarget()\n— circle (200m radius) + center Marker
+
+TriangulationRenderer --> Map : onEstimatedTargetChanged(EstimatedTarget?)
+TriangulationRenderer -> TriangulationRenderer : mapView.invalidate()
+deactivate TriangulationRenderer
+
+' Keep dynamic overlays on top
+Map -> MapObjects : currentDirectionLine?
+activate MapObjects
+MapObjects --> Map : Polyline (or null)
+deactivate MapObjects
+Map -> Map : overlays.remove(line) → overlays.add(line)
+
+Map -> MapObjects : currentPositionMarker?
+activate MapObjects
+MapObjects --> Map : Marker (or null)
+deactivate MapObjects
+Map -> Map : overlays.remove(marker) → overlays.add(marker)
+
+Map -> Map : mapView.invalidate()
+
+' ==========================================
+' TRIGGER 2 — Position or azimuth changed
+' ==========================================
+
+note over Map
+    LaunchedEffect(latitude, longitude, azimuth, showIcon)
+    fires independently from measurements.
+end note
+
+alt showIcon = false
+    Map -> MapObjects : clearDynamic(mapView)
+    activate MapObjects
+    MapObjects --> Map
+    deactivate MapObjects
+    Map -> Map : mapView.invalidate()
+else showIcon = true
+    alt Direction line not yet created
+        Map -> Map : Create Polyline\n(lineStart → lineEnd, color, strokeWidth)
+        Map -> MapObjects : currentDirectionLine = Polyline
+        Map -> Map : mapView.overlays.add(line)
+    else Line already exists
+        Map -> Map : line.setPoints(lineStart, lineEnd)
+    end
+
+    alt Position marker not yet created
+        Map -> Map : createCurrentPositionMarker\n(position, azimuth, directionColor)
+        Map -> MapObjects : currentPositionMarker = Marker
+        Map -> Map : mapView.overlays.add(marker)
+    else Marker already exists
+        Map -> Map : marker.position = currentPoint\nmarker.rotation = -azimuth
+    end
+
+    note over Map
+        Both overlays are removed and re-added
+        to ensure they stay on top of LOB overlays.add.
+    end note
+
+    Map -> Map : overlays.remove(line) → overlays.add(line)\noverlays.remove(marker) → overlays.add(marker)
+    Map -> Map : mapView.invalidate()
+end
+
+deactivate Map
+
+@enduml

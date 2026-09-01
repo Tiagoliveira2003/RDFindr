@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -28,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -54,6 +57,8 @@ fun OpenProjectDialog(
     activityWindow: Window,
     onDismiss: () -> Unit,
     onProjectSelected: (File) -> Unit,
+    onOpenCsv: (File) -> Unit,
+    onOpenKmz: (File) -> Unit,
     onShareCsv: (File) -> Unit,
     onShareKmz: (File) -> Unit,
     onRenameClicked: (File, String) -> Unit,
@@ -61,8 +66,9 @@ fun OpenProjectDialog(
 ) {
     var selectedFile by remember { mutableStateOf<File?>(null) }
     var fileToRename by remember { mutableStateOf<File?>(null) }
-    var newNameText by remember { mutableStateOf("")}
+    var newNameText by remember { mutableStateOf("") }
     var searchQuery by remember { mutableStateOf("") }
+    var searchFocus by remember { mutableIntStateOf(0) }
     val surfaceColor = MaterialTheme.colorScheme.surface
 
     val filteredFiles = remember(savedFiles, searchQuery) {
@@ -85,7 +91,8 @@ fun OpenProjectDialog(
         onDismiss = onDismiss,
         dragMode = SheetDragMode.FULL,
         activityWindow = activityWindow,
-        navigationBarColor = surfaceColor.toArgb()
+        navigationBarColor = surfaceColor.toArgb(),
+        expandTrigger = searchFocus
     ) {
         Column(
             modifier = Modifier
@@ -94,7 +101,7 @@ fun OpenProjectDialog(
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                "My Projects",
+                "Meus Projetos",
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
@@ -103,18 +110,19 @@ fun OpenProjectDialog(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search project...", fontSize = 16.sp) },
+                placeholder = { Text("Procurar projeto...", fontSize = 16.sp) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = 12.dp)
+                    .onFocusChanged { if (it.isFocused) searchFocus++ },
                 shape = MaterialTheme.shapes.medium
             )
 
             if (filteredFiles.isEmpty()) {
                 Text(
-                    if (searchQuery.isBlank()) "No project found."
-                    else "No result for \"$searchQuery\".",
+                    if (searchQuery.isBlank()) "Nenhum projeto encontrado."
+                    else "Nenhum resultado para \"$searchQuery\".",
                     fontSize = 16.sp,
                     color = Color.DarkGray,
                     modifier = Modifier.padding(vertical = 16.dp)
@@ -213,7 +221,9 @@ fun OpenProjectDialog(
                     text = file.nameWithoutExtension,
                     fontSize = 13.sp,
                     color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp, bottom = 8.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .padding(top = 2.dp, bottom = 8.dp)
                 )
 
                 HorizontalDivider(
@@ -224,27 +234,49 @@ fun OpenProjectDialog(
 
                 SheetAction(
                     icon = R.drawable.open_project_unfilled,
-                    label = "Open Project"
+                    label = "Abrir Projeto"
                 ) { selectedFile = null; onProjectSelected(file) }
 
                 SheetAction(
                     icon = R.drawable.rename_project_icon,
-                    label = "Rename Project"
+                    label = "Renomear Projeto"
                 ) {
                     newNameText = cleanName
                     fileToRename = file
                     selectedFile = null
                 }
 
-                SheetAction(
-                    icon = R.drawable.save_export_icon,
-                    label = "Open CSV"
-                ) { selectedFile = null; onShareCsv(file) }
+                HorizontalDivider(
+                    color = Color(0xFFDDDDDD),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                )
 
                 SheetAction(
-                    icon = R.drawable.save_export_icon,
-                    label = "Open XML"
-                ) { selectedFile = null; onShareKmz(file) }
+                    icon = R.drawable.open_file_icon,
+                    label = "Abrir CSV"
+                ) { onOpenCsv(file) }
+
+                SheetAction(
+                    icon = R.drawable.open_file_icon,
+                    label = "Abrir KMZ"
+                ) { onOpenKmz(file) }
+
+                HorizontalDivider(
+                    color = Color(0xFFDDDDDD),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
+                )
+
+                SheetAction(
+                    icon = R.drawable.share_file_icon,
+                    label = "Partilhar CSV"
+                ) { onShareCsv(file) }
+
+                SheetAction(
+                    icon = R.drawable.share_file_icon,
+                    label = "Partilhar KMZ"
+                ) { onShareKmz(file) }
 
                 HorizontalDivider(
                     color = Color(0xFFDDDDDD),
@@ -254,7 +286,7 @@ fun OpenProjectDialog(
 
                 SheetAction(
                     icon = R.drawable.delete_project_icon,
-                    label = "Delete Project",
+                    label = "Apagar Projeto",
                     tint = Color.Red,
                 ) { selectedFile = null; onDeleteClicked(file) }
             }
@@ -267,12 +299,12 @@ fun OpenProjectDialog(
         AlertDialog(
             onDismissRequest = { fileToRename = null },
             title = {
-                Text("Rename Project", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Renomear Projeto", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             },
             text = {
                 Column {
                     Text(
-                        "Enter a new name for this project.",
+                        "Insira um novo nome para este projeto.",
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -286,15 +318,22 @@ fun OpenProjectDialog(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp),
                         label = {
                             Text(
-                                if (showError) "Name required" else "New name",
+                                if (showError) "Nome necessário" else "Novo nome do projeto",
                                 color = if (showError) Color.Red else Color.Unspecified
                             )
                         },
                         isError = showError,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         supportingText = if (showError) {
-                            { Text("Please enter a name before saving.", color = Color.Red, fontSize = 14.sp) }
+                            {
+                                Text(
+                                    "Insira um nome antes de guardar o projeto.",
+                                    color = Color.Red,
+                                    fontSize = 14.sp
+                                )
+                            }
                         } else null
                     )
                 }
@@ -308,12 +347,12 @@ fun OpenProjectDialog(
                         fileToRename = null
                     }
                 }) {
-                    Text("Rename", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Renomear", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { fileToRename = null }) {
-                    Text("Cancel", fontSize = 16.sp)
+                    Text("Cancelar", fontSize = 16.sp)
                 }
             }
         )
@@ -385,6 +424,7 @@ private fun BottomSheet(
     dragMode: SheetDragMode = SheetDragMode.FULL,
     activityWindow: Window? = null,
     navigationBarColor: Int = android.graphics.Color.WHITE,
+    expandTrigger: Int = 0,
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
@@ -556,6 +596,18 @@ private fun BottomSheet(
 
             // ---- Conteúdo com scroll próprio ----
             Box(modifier = Modifier.weight(1f, fill = !wrapContent)) { content() }
+        }
+
+        LaunchedEffect(expandTrigger) {
+            if (expandTrigger > 0 && screenHeightPx > 0f && fraction < maxFraction - 0.01f) {
+                fractionAnim.animateTo(
+                    maxFraction,
+                    spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
+            }
         }
     }
 }

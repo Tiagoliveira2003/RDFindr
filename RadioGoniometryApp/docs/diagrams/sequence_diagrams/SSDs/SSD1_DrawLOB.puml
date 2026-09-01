@@ -1,0 +1,20 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+participant "System" as Sys
+
+Op -> Sys : Press Draw LOB
+activate Sys
+
+Sys --> Op : LOB rendered on map\n(current GPS position and azimuth)
+
+alt 2 or more LOBs exist
+    Sys --> Op : Estimated target position updated\n(position, confidence area, confidence %)
+end
+
+deactivate Sys
+
+@enduml

@@ -1,0 +1,77 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+!pragma layout smetana
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam linetype ortho
+skinparam class {
+    BackgroundColor LightYellow
+    BorderColor DarkGoldenRod
+}
+
+class "CSV File" as CSV {
+    encoding: UTF-16LE
+    separator: ;
+}
+
+class "Header" as Header {
+    sep: ";"
+    Trabalho: String
+    "Data de Criação": DateTime
+    "Última Edição": DateTime
+}
+
+class "LOBs Section" as LOBs {
+    ID: Int
+    Latitude: Double
+    Longitude: Double
+    Azimute: Float
+    Data: Date
+    Hora: Time
+}
+
+class "Intersections Section" as Intersections {
+    ID: Int
+    "Inters.": String
+    Data: Date
+    Hora: Time
+}
+
+class "Estimated Position Section" as EstPos {
+    Latitude: Double
+    Longitude: Double
+    "Confiança": String
+}
+
+CSV "1" *-- "1" Header : starts with >
+CSV "1" *-- "1" LOBs : block 1 >
+CSV "1" *-- "1" Intersections : block 2 >
+CSV "1" *-- "0..1" EstPos : block 3 >
+
+note bottom of LOBs
+    One row per Measurement.
+    Date stored as ="dd-MM-yy" to
+    prevent Excel auto-formatting.
+end note
+
+note bottom of Intersections
+    One row per WeightedIntersection.
+    Label format: "LiXLj"
+    (e.g. "L1xL2").
+end note
+
+note bottom of EstPos
+    Present only if ≥ 2 LOBs
+    produce a valid intersection.
+    Confidence formatted as "XX,X%".
+end note
+
+note top of CSV
+    Associated KMZ file stored alongside CSV
+    with the same base name and .kmz extension.
+    Filename pattern: <jobName>_yyyyMMdd_HHmm.csv
+end note
+
+@enduml

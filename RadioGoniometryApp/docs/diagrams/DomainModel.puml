@@ -1,0 +1,65 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+!pragma layout smetana
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam linetype ortho
+
+class Measurement {
+    lat: Double
+    lon: Double
+    azimuth: Float
+    colorIndex: Int
+    timestamp: Long
+}
+
+class SavedProject {
+    jobName: String
+}
+
+class EstimatedTarget {
+    confidence: Double
+}
+
+class GeoPoint {
+    latitude: Double
+    longitude: Double
+}
+
+class "Triangulation.WeightedIntersection" as WeightedIntersection {
+    weight: Double
+    label: String
+    timestamp: Long
+}
+
+class "Triangulation.IntersectionResult" as IntersectionResult {
+    confidence: Double
+}
+
+' Relations
+SavedProject "1" *-- "0..*" Measurement : contains >
+
+IntersectionResult "1" *--- "0..*" WeightedIntersection : intersections >
+IntersectionResult "1" o--- "0..1" GeoPoint : estimatedCenter >
+
+EstimatedTarget "1" *-- "1" GeoPoint : position >
+
+Measurement "1" *-- "1" GeoPoint : origin\n(lat, long) >
+
+WeightedIntersection "1" *--- "1" GeoPoint : point >
+
+note bottom of Measurement
+    colorIndex identifies the LOB color.
+    timestamp is used as a unique key
+    in MeasurementOverlaysCache.
+end note
+
+note bottom of WeightedIntersection
+    weight ∈ [0.0, 1.0] — normalized
+    Gaussian density relative to
+    the densest intersection point.
+end note
+
+@enduml

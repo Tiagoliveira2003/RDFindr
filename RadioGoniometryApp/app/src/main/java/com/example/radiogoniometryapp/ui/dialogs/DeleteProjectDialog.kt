@@ -15,23 +15,23 @@ fun DeleteProjectDialog(project: File, onDismiss: () -> Unit, onConfirm: () -> U
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text("Delete Project?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Eliminar Projeto?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         },
         text = {
             Text(
-                "\"$cleanName\" will be permanently deleted.\nThis action cannot be undone.",
+                "\"$cleanName\" será eliminado permanentemente.\nEsta ação não pode ser revertida.",
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Delete", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Eliminar", color = Color.Red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontSize = 16.sp)
+                Text("Cancelar", fontSize = 16.sp)
             }
         }
     )

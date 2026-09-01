@@ -1,0 +1,56 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant ExportDialog
+participant MainViewModel
+participant ProjectManager
+participant ProjectStorage
+participant CSVManager
+participant KMZManager
+
+Op -> ExportDialog : Enter Project name\nPress Save
+activate ExportDialog
+
+ExportDialog -> MainViewModel : exportNewProject(\njobName)
+deactivate ExportDialog
+activate MainViewModel
+
+MainViewModel -> ProjectManager : resolveUniqueProjectName(\njobName)
+activate ProjectManager
+ProjectManager --> MainViewModel : resolvedName
+deactivate ProjectManager
+
+MainViewModel -> ProjectManager : exportNewProject(\nresolvedName,\n measurements)
+activate ProjectManager
+
+ProjectManager -> ProjectStorage : createNewProjectCsvFile(\nresolvedName)
+activate ProjectStorage
+ProjectStorage --> ProjectManager : csvFile
+
+ProjectManager -> ProjectStorage : createNewProjectKmzFile(\nresolvedName)
+ProjectStorage --> ProjectManager : kmzFile
+deactivate ProjectStorage
+
+ProjectManager -> CSVManager : exportCSV(csvFile,\nresolvedName,\nmeasurements)
+activate CSVManager
+CSVManager --> ProjectManager
+deactivate CSVManager
+
+ProjectManager -> KMZManager : exportKMZ(kmzFile,\nresolvedName,\nmeasurements)
+activate KMZManager
+KMZManager --> ProjectManager
+deactivate KMZManager
+
+ProjectManager --> MainViewModel : csvFile
+deactivate ProjectManager
+
+MainViewModel -> MainViewModel : currentProjectFile = csvFile
+MainViewModel -> MainViewModel : jobName = resolvedName
+MainViewModel -> MainViewModel : lastSavedMeasurementsCount\n = measurements.size
+MainViewModel -> MainViewModel : hideExportDialog()
+
+@enduml

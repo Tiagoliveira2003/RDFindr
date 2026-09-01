@@ -7,7 +7,7 @@ import android.graphics.Paint
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import com.example.radiogoniometryapp.model.EstimatedTarget
-import com.example.radiogoniometryapp.ui.TriangulationOverlayCache
+import com.example.radiogoniometryapp.ui.map.TriangulationOverlayCache
 import com.example.radiogoniometryapp.utils.Triangulation
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -65,10 +65,13 @@ object TriangulationRenderer {
         intersections: List<Triangulation.WeightedIntersection>
     ) {
         intersections.forEachIndexed { index, intersection ->
-            val size = (24 + intersection.weight * 20).toInt()
+            val baseSize = (20 + intersection.weight * 16).toInt()
+            val size = if (baseSize % 2 != 0) baseSize + 1 else baseSize
 
             val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
+            val cx = size / 2f
+            val radius = cx - 2f
 
             val fillPaint = Paint().apply {
                 color = android.graphics.Color.argb(
@@ -88,18 +91,16 @@ object TriangulationRenderer {
                 isAntiAlias = true
             }
 
-            val radius = size / 2f - strokePaint.strokeWidth
-
-            canvas.drawCircle(size / 2f, size / 2f, radius, fillPaint)
-            canvas.drawCircle(size / 2f, size / 2f, radius, strokePaint)
+            canvas.drawCircle(cx, cx, radius, fillPaint)
+            canvas.drawCircle(cx, cx, radius, strokePaint)
 
             val marker = Marker(mapView).apply {
                 position = intersection.point
                 title = "Intersection ${index + 1}"
                 icon = bitmap.toDrawable(context.resources)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                rotation = 0f
                 infoWindow = null
-
                 relatedObject = TriangulationTag
             }
 

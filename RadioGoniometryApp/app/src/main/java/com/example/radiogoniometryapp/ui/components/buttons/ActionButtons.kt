@@ -1,0 +1,95 @@
+package com.example.radiogoniometryapp.ui.components.buttons
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import com.example.radiogoniometryapp.R
+import com.example.radiogoniometryapp.model.Measurement
+
+private val ActionShape = RoundedCornerShape(8.dp)
+
+@Composable
+fun ActionButtons(
+    selectedMeasurement: Measurement?,
+    locationFixed: Boolean,
+    onDrawLob: () -> Unit,
+    onDeleteMeasurement: (Measurement) -> Unit,
+    onCenterMap: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(end = 20.dp, bottom = 48.dp),
+        contentAlignment = Alignment.BottomEnd
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (selectedMeasurement != null) {
+                Button(
+                    onClick = { onDeleteMeasurement(selectedMeasurement) },
+                    modifier = Modifier.size(40.dp),
+                    shape = ActionShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB71C1C)),
+                    contentPadding = PaddingValues(0.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.erase_lob_icon),
+                        contentDescription = "Erase LOB",
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+
+            Button(
+                onClick = onCenterMap,
+                modifier = Modifier.size(40.dp),
+                shape = ActionShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00838F)),
+                contentPadding = PaddingValues(0.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.center_map_icon),
+                    contentDescription = "Center Map to Current Position",
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+
+            FloatingActionButton(
+                onClick = { if (locationFixed) onDrawLob() },
+                modifier = Modifier.size(60.dp),
+                shape = RoundedCornerShape(12.dp),
+                containerColor = Color(0xFF1565C0),
+                contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(4.dp)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.draw_icon),
+                    contentDescription = "Draw LOB",
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+    }
+}

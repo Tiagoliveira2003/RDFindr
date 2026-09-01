@@ -1,0 +1,48 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MenuButtons
+participant MainViewModel
+participant ProjectManager
+participant CSVManager
+participant KMZManager
+
+Op -> MenuButtons : Press Save
+activate MenuButtons
+
+MenuButtons -> MainViewModel : quickSave()
+deactivate MenuButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : currentProjectFile exists?
+
+alt No current project file
+    MainViewModel -> MainViewModel : showExportDialog()
+    note right: Redirects to SD1
+else Project file exists
+    MainViewModel -> ProjectManager : quickSave(file, jobName, measurements)
+    activate ProjectManager
+
+    ProjectManager -> CSVManager : exportCSV(file, jobName, measurements)
+    activate CSVManager
+    CSVManager --> ProjectManager
+    deactivate CSVManager
+
+    ProjectManager -> KMZManager : exportKMZ(kmzFile, jobName, measurements)
+    activate KMZManager
+    KMZManager --> ProjectManager
+    deactivate KMZManager
+
+    ProjectManager --> MainViewModel
+    deactivate ProjectManager
+
+    MainViewModel -> MainViewModel : lastSavedMeasurementsCount = measurements.size
+end
+
+deactivate MainViewModel
+
+@enduml

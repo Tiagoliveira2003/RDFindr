@@ -1,0 +1,68 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+start
+
+:App launches\nMainActivity.onCreate();
+
+fork
+    :Initialize FusedLocationClient (GPS hardware);
+fork again
+    :Initialize ProjectManager (ApplicationContext);
+fork again
+    :Initialize MainViewModel and LocationViewModel;
+end fork
+
+:Request location permissions (if not already granted);
+
+if (Permission granted?) then (yes)
+    :LocationViewModel.initializeLocation (fusedLocationClient, sharedPrefs);
+
+    if (Saved coordinates in SharedPrefs?) then (yes)
+        :Restore last known position (latitude, longitude);
+    else (no)
+        :Request fresh GPS fix;
+    endif
+
+    :locationFixed = true;
+else (no)
+    :Use default coordinates (Rotunda da Boavista);
+    :locationFixed = false;
+endif
+
+:LocationViewModel.initializeCompass (SensorManager);
+
+:Render Map (osmdroid MapView);
+
+:Show WelcomeDialog (showWelcomeDialog = true);
+
+if (User choice?) then (New Project)
+    :MainViewModel.startNewProject();
+    :hideWelcomeDialog();
+    note right
+        capturedMeasurements = empty
+        currentProjectFile = null
+        jobName = ""
+    end note
+    :App ready — empty map;
+
+else (Resume Project)
+    :MainViewModel.showOpenDialog\n(deletionEnabled = false);
+    :User selects project from list;
+    :MainViewModel.openProject(file);
+
+    partition "loadProject" {
+        :CSVManager.importCSV(file);
+        :capturedMeasurements = savedProject.measurements;
+        :jobName = savedProject.jobName;
+        :currentProjectFile = file;
+        :lastSavedMeasurementsCount = measurements.size;
+    }
+
+    :Map recomposes — LOBs and triangulation renderer;
+    :App ready — project resumed;
+endif
+
+stop
+
+@enduml

@@ -1,0 +1,67 @@
+@startuml
+'https://plantuml.com/activity-diagram-beta
+
+start
+
+:Receive intersections;
+
+partition "Find Main Cluster" {
+    if (Intersections ≤ 2?) then (yes)
+        :Use all intersections as main cluster;
+    else (no)
+        :Calculate distance to nearest neighbour;
+
+        :Calculate median of nearest-neighbour distances;
+
+        :Set threshold = median × 1.5;
+
+        :Build graph by connecting points within threshold;
+
+        :Find connected components using DFS;
+
+        :Select largest component as main cluster;
+    endif
+}
+
+partition "Calculate Weights" {
+    if (Cluster ≤ 2?) then (yes)
+        :Assign weight = 1.0 to each point;
+    else (no)
+        :Calculate sigma from\nnearest-neighbour distances;
+
+        :Calculate Gaussian density for each point;
+
+        :Normalize weights;
+    endif
+}
+
+partition "Calculate Weighted Center" {
+    if (Weighted points empty?) then (yes)
+        :estimatedCenter = null;
+    else (no)
+        :Calculate weighted average\nof intersection coordinates;
+    endif
+}
+
+if (Estimated center exists?) then (yes)
+    partition "Calculate Confidence" {
+        :Calculate average Haversine distance from center to intersections;
+
+        if (Average distance ≤ 100 m?) then (yes)
+            :confidence = 100%;
+        elseif (Average distance ≥ 1000 m?)
+            :confidence = 0%;
+        else (no)
+            :Linear interpolation\nbetween 100 m and 1000 m;
+        endif
+    }
+
+else (no)
+    :confidence = 0%;
+endif
+
+:Return estimated center and confidence;
+
+stop
+
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+'https://plantuml.com/sequence-diagram
+
+title Undo Action
+
+autonumber
+
+actor "Field Operator" as Op
+
+participant MenuButtons
+participant MainViewModel
+participant Map
+participant MeasurementRenderer
+
+note over MenuButtons
+    Undo button is only enabled when
+    canUndo = true (last history action
+    is Delete or Clear).
+end note
+
+Op -> MenuButtons : Press Undo
+activate MenuButtons
+
+MenuButtons -> MainViewModel : undoLastAction()
+deactivate MenuButtons
+activate MainViewModel
+
+MainViewModel -> MainViewModel : Check history.last()
+
+alt last action is Delete
+    MainViewModel -> MainViewModel : capturedMeasurements.add(deletedMeasurement)
+    MainViewModel -> MainViewModel : history.removeLast()
+
+else last action is Clear
+    MainViewModel -> MainViewModel : capturedMeasurements.addAll(clearedMeasurements)
+    MainViewModel -> MainViewModel : history.removeLast()
+end
+
+deactivate MainViewModel
+
+note over Map
+    Map observes capturedMeasurements state.
+    Recomposition restores the LOB overlays automatically.
+end note
+
+@enduml
