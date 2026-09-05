@@ -46,7 +46,7 @@ rectangle "Data" as DATA #LightYellow {
 ' SENSORS / SYSTEM
 ' ─────────────────────────────────────────
 
-rectangle "Android Services" as SERVICES #LightGray {
+rectangle "Android & External Services" as SERVICES #LightGray {
     rectangle "GPS\n(FusedLocationProvider)" as GPS
     rectangle "Compass\n(SensorManager)" as COMPASS
     rectangle "File System\n(External Storage)" as FS

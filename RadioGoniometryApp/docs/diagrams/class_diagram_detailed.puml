@@ -1,0 +1,200 @@
+@startuml
+'https://plantuml.com/class-diagram
+!pragma layout smetana
+
+top to bottom direction
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam linetype ortho
+skinparam packagePadding 10
+skinparam classPadding 5
+
+' =============================================================================
+' MODEL
+' =============================================================================
+
+package "model" {
+    class Measurement {
+        + lat: Double
+        + lon: Double
+        + azimuth: Float
+        + colorIndex: Int
+        + timestamp: Long
+    }
+
+    class SavedProject {
+        + jobName: String
+        + measurements: List<Measurement>
+    }
+
+    class EstimatedTarget {
+        + position: GeoPoint
+        + confidence: Double
+    }
+}
+
+' =============================================================================
+' PROJECT
+' =============================================================================
+
+package "project" {
+    class ProjectManager {
+        - context: Context
+        - storage: ProjectStorage
+        + quickSave(file, jobName, measurements)
+        + exportNewProject(jobName, measurements): File
+        + openProject(file): SavedProject
+        + listProject(file): Boolean
+        + renameProject(file, newCleanName): File?
+        + resolveUniqueProjectName(desiredName, excludeFile?): String
+    }
+
+    class ProjectStorage {
+        - context: Context
+        + documentDirectory(): File
+        + createNewProjectCsvFile(jobName): File
+        + createNewProjectKmzFile(jobName): File
+        - timestamp(): String
+    }
+}
+
+' =============================================================================
+' UTILS
+' =============================================================================
+
+package "utils" {
+    class CSVManager <<object>> {
+        + exportCSV(file, jobName, measurements, isNewProject): String?
+        + importCSV(file): SavedProject
+        + listSavedProjects(context): List<File>
+        + deleteProject(file): Boolean
+        - formatCoordinate(value): String
+    }
+
+    class KMZManager <<object>> {
+        + exportKMZ(file, jobName, measurements)
+    }
+
+    class Triangulation <<object>> {
+        + calculateIntersection(measurements): Pair<Double,Double>?
+        + calculateAllIntersections(measurements): IntersectionResult
+        + calculateWeightedCenter(points): GeoPoint?
+        - findMainCluster(points): List<LabeledPoint>
+        - calculateWeights(points): List<WeightedIntersection>
+        - calculateConfidence(center, intersections): Double
+        - haversineDistance(lat1, lon1, lat2, lon2): Double
+        - median(values): Double
+    }
+
+    class "Triangulation.IntersectionResult" as IntersectionResult {
+        + intersections: List<WeightedIntersection>
+        + estimatedCenter: GeoPoint?
+        + confidence: Double
+    }
+
+    class WeightedIntersection {
+        + point: GeoPoint
+        + weight: Double
+        + label: String
+        + timestamp: Long
+    }
+}
+
+' =============================================================================
+' LOCATION
+' =============================================================================
+
+package "location" {
+    class Compass {
+        + rawAzimuth: Float
+        + initialize(context)
+        + stop()
+    }
+
+    class LocationProvider {
+        + initialize(fusedLocationClient, sharedPrefs)
+    }
+}
+
+' =============================================================================
+' VIEWMODEL
+' =============================================================================
+
+package "viewmodel" {
+    class MainViewModel {
+        + capturedMeasurements: SnapshotStateList<Measurement>
+        + selectedMeasurement: Measurement?
+        + estimatedTarget: EstimatedTarget?
+        + currentProjectFile: File?
+        + jobName: String
+        + canUndo: Boolean
+        + isMenuExpanded: Boolean
+        + showWelcomeDialog: Boolean
+        + showExportDialog: Boolean
+        + showOpenDialog: Boolean
+        + showClearConfirmDialog: Boolean
+        + showCloseProjectConfirmDialog: Boolean
+        + showDeleteConfirm: Boolean
+        + savedFiles: List<File>
+        ..
+        + createAndAddMeasurement(lat, lon, azimuth)
+        + addMeasurement(measurement)
+        + deleteMeasurement(measurement)
+        + clearMeasurements()
+        + undoLastAction(): Boolean
+        + quickSave(): Boolean
+        + exportNewProject(desiredName): File
+        + openProject(file): SavedProject
+        + closeProject()
+        + deleteProject(file): Boolean
+        + renameProject(file, newCleanName): File?
+        + hasUnsavedChanges(): Boolean
+        + updateEstimatedTarget(target)
+        + getKmzFile(csvFile): File?
+    }
+
+    class LocationViewModel {
+        + latitude: Double
+        + longitude: Double
+        + rawAzimuth: Float
+        + locationFixed: Boolean
+        + mapTrigger: Int
+        ..
+        + initializeLocation(fusedLocationClient, sharedPrefs)
+        + initializeCompass(context)
+        + stopCompass()
+        + centerMap()
+    }
+
+    enum HistoryAction {
+        DrawBarrier
+        Delete(measurement)
+        Clear(measurements)
+    }
+}
+
+' =============================================================================
+' RELATIONS
+' =============================================================================
+
+MainViewModel --> ProjectManager : uses >
+MainViewModel --> HistoryAction : history >
+
+ProjectManager --> ProjectStorage : uses >
+ProjectManager -left-> CSVManager : uses >
+ProjectManager --> KMZManager : uses >
+
+CSVManager ..> Triangulation : uses (export) >
+
+Triangulation --> IntersectionResult : produces >
+IntersectionResult *-- WeightedIntersection
+
+LocationViewModel -right-> Compass : uses >
+LocationViewModel -right-> LocationProvider : uses >
+
+SavedProject *-- Measurement
+EstimatedTarget ..> IntersectionResult : derived from >
+
+
+@enduml

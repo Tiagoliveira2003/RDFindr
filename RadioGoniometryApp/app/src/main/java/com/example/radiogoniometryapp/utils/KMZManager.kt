@@ -18,7 +18,7 @@ import com.example.radiogoniometryapp.ui.map.LobColor
 
 object KMZManager {
     fun exportKMZ(file: File, jobName: String, measurements: List<Measurement>): String? {
-        val kmzText = buildKmzDocument(jobName, measurements)
+        val (kmzText, confidence) = buildKmzDocument(jobName, measurements)
         val usedColorIndices = measurements.map { it.colorIndex }.distinct()
 
         return try {
@@ -34,7 +34,7 @@ object KMZManager {
                 }
 
                 zip.putNextEntry(ZipEntry("icons/target.png"))
-                zip.write(renderTargetIcon())
+                zip.write(renderTargetIcon(confidence))
                 zip.closeEntry()
             }
             file.absolutePath
@@ -44,7 +44,7 @@ object KMZManager {
         }
     }
 
-    private fun buildKmzDocument(jobName: String, measurements: List<Measurement>): String {
+    private fun buildKmzDocument(jobName: String, measurements: List<Measurement>): Pair<String, Double> {
         val kmzContent = StringBuilder()
 
         val result =
@@ -85,7 +85,7 @@ object KMZManager {
         usedColorIndices.forEach { colorIndex ->
             kmzContent.append("  <Style id=\"lobIconStyle$colorIndex\">\n")
             kmzContent.append("    <IconStyle>\n")
-            kmzContent.append("      <scale>1.1</scale>\n")
+            kmzContent.append("      <scale>0.5</scale>\n")
             kmzContent.append("      <Icon><href>icons/lob_$colorIndex.png</href></Icon>\n")
             kmzContent.append("    </IconStyle>\n")
             kmzContent.append("  </Style>\n")
@@ -94,7 +94,7 @@ object KMZManager {
         // Target style
         kmzContent.append("  <Style id=\"targetStyle\">\n")
         kmzContent.append("    <IconStyle>\n")
-        kmzContent.append("      <scale>1.8</scale>\n")
+        kmzContent.append("      <scale>0.5</scale>\n")
         kmzContent.append("      <Icon><href>icons/target.png</href></Icon>\n")
         kmzContent.append("    </IconStyle>\n")
         kmzContent.append("  </Style>\n")
@@ -140,7 +140,7 @@ object KMZManager {
         kmzContent.append("</Document>\n")
         kmzContent.append("</kml>")
 
-        return kmzContent.toString()
+        return Pair(kmzContent.toString(), result?.confidence ?: 0.0)
     }
 
     private fun navigationLinks(lat: Double, lon: Double): String {
@@ -215,11 +215,11 @@ object KMZManager {
         """.trimIndent() + "\n"
     }
 
-    private fun renderLobIcon(colorArgb: Int, size: Int = 10): ByteArray {
+    private fun renderLobIcon(colorArgb: Int, size: Int = 64): ByteArray {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val centerX = size / 2f
-        val centerY = size / 2f
+        val cx = size / 2f
+        val radius = cx - 3f
 
         val fillPaint = Paint().apply {
             color = colorArgb
@@ -228,49 +228,67 @@ object KMZManager {
         }
 
         val strokePaint = Paint().apply {
-            color = Color.WHITE
+            color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = 1.5f
+            strokeWidth = 4f
             isAntiAlias = true
         }
-
-        val radius = (size / 2f) - strokePaint.strokeWidth
-        canvas.drawCircle(centerX, centerY, radius, fillPaint)
-        canvas.drawCircle(centerX, centerY, radius, strokePaint)
+        canvas.drawCircle(cx, cx, radius, fillPaint)
+        canvas.drawCircle(cx, cx, radius, strokePaint)
 
         return bitmap.toPng()
     }
 
-    private fun renderTargetIcon(size: Int = 140): ByteArray {
+    private fun renderTargetIcon(confidence: Double, size: Int = 64): ByteArray {
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
-        val centerX = size / 2f
-        val centerY = size / 2f
+        val cx = size / 2f
 
-        val outerFill = Paint().apply {
+        val fillColor = when {
+            confidence >= 70 -> Color.argb(220, 0, 180, 80)
+            confidence >= 40 -> Color.argb(220, 220, 160, 0)
+            else             -> Color.argb(220, 220, 50, 50)
+        }
+
+        val strokeColor = when {
+            confidence >= 70 -> Color.argb(255, 0, 120, 50)
+            confidence >= 40 -> Color.argb(255, 160, 110, 0)
+            else             -> Color.argb(255, 140, 30, 30)
+        }
+
+        /*val outerFill = Paint().apply {
             color = Color.argb(90, 0, 150, 255)
             style = Paint.Style.FILL
             isAntiAlias = true
         }
 
         val outerStroke = Paint().apply {
-            color = Color.argb(160, 0, 120, 255)
+            color = Color.argb(200, 0, 90, 220)
             style = Paint.Style.STROKE
             strokeWidth = 4f
             isAntiAlias = true
-        }
+        }*/
 
-        val outerRadius = size / 2f - 2f
-        canvas.drawCircle(centerX, centerY, outerRadius, outerFill)
-        canvas.drawCircle(centerX, centerY, outerRadius, outerStroke)
+        val outerRadius = cx - 3f
+        canvas.drawCircle(cx, cx, outerRadius, Paint().apply {
+            color = fillColor
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        })
+        canvas.drawCircle(cx, cx, outerRadius, Paint().apply {
+            color = strokeColor
+            style = Paint.Style.STROKE
+            strokeWidth = 4f
+            isAntiAlias = true
+        })
 
-        val coreFill = Paint().apply {
+        /*val coreFill = Paint().apply {
             color = Color.argb(220, 0, 120, 255)
             style = Paint.Style.FILL
             isAntiAlias = true
         }
 
-        canvas.drawCircle(centerX, centerY, size / 4f, coreFill)
+        canvas.drawCircle(cx, cx, cx / 2.5f, coreFill)*/
 
         return bitmap.toPng()
     }

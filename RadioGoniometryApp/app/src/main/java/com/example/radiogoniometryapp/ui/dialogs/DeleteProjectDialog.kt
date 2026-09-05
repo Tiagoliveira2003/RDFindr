@@ -31,7 +31,7 @@ fun DeleteProjectDialog(project: File, onDismiss: () -> Unit, onConfirm: () -> U
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", fontSize = 16.sp)
+                Text("Cancelar", color = Color.Black, fontSize = 16.sp)
             }
         }
     )

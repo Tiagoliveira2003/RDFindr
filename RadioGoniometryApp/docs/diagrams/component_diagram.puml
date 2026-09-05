@@ -1,0 +1,110 @@
+@startuml
+'https://plantuml.com/component-diagram
+
+<style>
+interface {
+  MinimumWidth 20
+  LineThickness 1.5
+}
+</style>
+
+skinparam defaultFontSize 15
+skinparam componentFontStyle bold
+skinparam componentStyle uml2
+skinparam nodesep 50
+skinparam ranksep 50
+skinparam padding 2
+skinparam ArrowColor #444444
+skinparam ComponentBorderColor #Black
+skinparam ComponentBackgroundColor #LightBlue
+skinparam InterfaceBackgroundColor #LightBlue
+skinparam InterfaceBorderColor #444444
+
+' =========================================
+' VIEW
+' =========================================
+
+rectangle "View" #LightBlue {
+    [Interface Components] <<component>> as UI
+}
+
+' =========================================
+' VIEWMODEL
+' =========================================
+rectangle "ViewModel" #LightBlue {
+    [Application State] <<component>> as State
+    [Location & Compass] <<component>> as Loc
+}
+
+' =========================================
+' DATA
+' =========================================
+
+rectangle "Data" #LightBlue {
+    [Project Manager] <<component>> as PM
+    [Triangulation] <<component>> as TRIANG
+    [Export Utilities] <<component>> as EXP
+}
+
+' =========================================
+' ANDROID SERVICESEXTERNAL
+' =========================================
+
+rectangle "Android Services" #LightBlue {
+    [GPS] <<component>> as GPS
+    [Rotation Sensor] <<component>> as SENS
+    [File System] <<component>> as FS
+}
+
+' =========================================
+' EXTERNAL
+' =========================================
+
+rectangle "External Service" #LightBlue {
+    [OSM Tile Server] <<component>> as OSM
+}
+' =========================================
+' INTERFACES
+' =========================================
+
+interface "State Observer" as IState
+interface "Location Observer" as ILoc
+interface "Persistence API" as IPM
+interface "Triangulation API" as ITRIANG
+interface "Export API" as IEXP
+interface "Location Updates" as IGPS
+interface "Sensor Events" as ISENS
+interface "File I/O" as IFS
+interface "HTTP (when online)" as IOSM
+
+' =========================================
+' RELATIONS
+' =========================================
+
+State -up- IState
+Loc -up- ILoc
+PM -up- IPM
+TRIANG -up- ITRIANG
+EXP -right- IEXP
+GPS -up- IGPS
+SENS -up- ISENS
+FS -right- IFS
+OSM -up- IOSM
+
+UI --( IState
+UI --( ILoc
+State --( IPM
+State --( ITRIANG
+PM --( IEXP
+Loc --( IGPS
+Loc --( ISENS
+EXP --( IFS
+UI --( IOSM
+
+SENS -down- GPS
+GPS -down- FS
+
+TRIANG -down- PM
+PM -down- EXP
+
+@enduml

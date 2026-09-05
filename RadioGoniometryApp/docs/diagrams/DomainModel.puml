@@ -3,6 +3,8 @@
 
 !pragma layout smetana
 
+hide circles
+
 skinparam classAttributeIconSize 0
 skinparam classFontStyle bold
 skinparam linetype ortho

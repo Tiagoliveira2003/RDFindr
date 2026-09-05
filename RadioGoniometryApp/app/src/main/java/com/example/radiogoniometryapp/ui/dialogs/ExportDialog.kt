@@ -65,7 +65,7 @@ fun ExportDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", fontSize = 16.sp)
+                Text("Cancelar", color = Color.Black, fontSize = 16.sp)
             }
         }
     )

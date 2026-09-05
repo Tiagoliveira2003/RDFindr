@@ -1,0 +1,44 @@
+@startuml
+'https://plantuml.com/component-diagram
+
+skinparam defaultFontSize 13
+skinparam componentFontStyle bold
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam padding 10
+
+rectangle "View" as VIEW #LightBlue {
+    component "Interface\nComponents" as UI
+}
+
+rectangle "ViewModel" as VM #LightGreen {
+    component "Application\nState" as State
+    component "Location &\nCompass" as Loc
+}
+
+rectangle "Data" as DATA #LightYellow {
+    component "Project\nManager" as PM
+    component "Export\nUtilities" as EXP
+    component "Triangulation" as TRIANG
+}
+
+rectangle "Android Services" as SVC #LightGray {
+    component "GPS" as GPS
+    component "Sensors" as SENS
+    component "File System" as FS
+    component "Map Tiles\n(OSM)" as OSM
+}
+
+UI -down--> State : observes state\ninvokes actions
+UI -down-> Loc : observes location
+
+State -down--> PM : persistence
+State -down-> TRIANG : calculation
+PM -down-> EXP : serialization
+
+Loc -down-> GPS : reads
+Loc -down-> SENS : reads
+EXP -down--> FS : writes
+
+@enduml

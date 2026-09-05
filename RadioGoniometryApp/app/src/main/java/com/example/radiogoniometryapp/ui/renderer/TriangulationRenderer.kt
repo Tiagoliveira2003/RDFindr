@@ -3,10 +3,12 @@ package com.example.radiogoniometryapp.ui.renderer
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import com.example.radiogoniometryapp.model.EstimatedTarget
+import com.example.radiogoniometryapp.ui.map.CircleMarkerCache
 import com.example.radiogoniometryapp.ui.map.TriangulationOverlayCache
 import com.example.radiogoniometryapp.utils.Triangulation
 import org.osmdroid.util.GeoPoint
@@ -65,39 +67,21 @@ object TriangulationRenderer {
         intersections: List<Triangulation.WeightedIntersection>
     ) {
         intersections.forEachIndexed { index, intersection ->
-            val baseSize = (20 + intersection.weight * 16).toInt()
+            val baseSize = (22 + intersection.weight * 16).toInt()
             val size = if (baseSize % 2 != 0) baseSize + 1 else baseSize
-
-            val bitmap = createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            val cx = size / 2f
-            val radius = cx - 2f
-
-            val fillPaint = Paint().apply {
-                color = android.graphics.Color.argb(
-                    (80 + intersection.weight * 175).toInt(),
-                    60,
-                    60,
-                    60
-                )
-                style = Paint.Style.FILL
-                isAntiAlias = true
-            }
-
-            val strokePaint = Paint().apply {
-                color = android.graphics.Color.BLACK
-                style = Paint.Style.STROKE
-                strokeWidth = 3f
-                isAntiAlias = true
-            }
-
-            canvas.drawCircle(cx, cx, radius, fillPaint)
-            canvas.drawCircle(cx, cx, radius, strokePaint)
+            val fillAlpha = (80 + intersection.weight * 175).toInt()
+            val fillColor = Color.rgb(60, 60, 60)
 
             val marker = Marker(mapView).apply {
                 position = intersection.point
                 title = "Intersection ${index + 1}"
-                icon = bitmap.toDrawable(context.resources)
+                icon = CircleMarkerCache.get(
+                    context = context,
+                    color = fillColor,
+                    size = size,
+                    alpha = fillAlpha,
+                    strokeColor = Color.BLACK
+                )
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 rotation = 0f
                 infoWindow = null
@@ -149,8 +133,8 @@ object TriangulationRenderer {
 
         val circle = Polygon().apply {
             points = circlePoints
-            fillPaint.color = android.graphics.Color.argb(45, 0, 191, 255)
-            outlinePaint.color = android.graphics.Color.argb(140, 0, 150, 255)
+            fillPaint.color = Color.argb(45, 0, 191, 255)
+            outlinePaint.color = Color.argb(140, 0, 150, 255)
             outlinePaint.strokeWidth = 4f
             infoWindow = null
             relatedObject = TriangulationTag
@@ -158,28 +142,22 @@ object TriangulationRenderer {
         mapView.overlays.add(circle)
         TriangulationOverlayCache.overlays.add(circle)
 
-        val markerSize = 32
-        val bitmap = createBitmap(markerSize, markerSize, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val cx = markerSize / 2f
-
-        canvas.drawCircle(cx, cx, cx - 2f, Paint().apply {
-            color = android.graphics.Color.argb(200, 0, 120, 255)
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        })
-        canvas.drawCircle(cx, cx, cx - 2f, Paint().apply {
-            color = android.graphics.Color.argb(255, 0, 90, 220)
-            style = Paint.Style.STROKE
-            strokeWidth = 2f
-            isAntiAlias = true
-        })
+        val markerSize = 44
+        val fillColor = Color.rgb(0, 120, 255)
+        val strokeColor = Color.rgb(0, 60, 180)
 
         val marker = Marker(mapView).apply {
             position = center
             title = "Estimated Target Position"
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            icon = bitmap.toDrawable(context.resources)
+            rotation = 0f
+            icon = CircleMarkerCache.get(
+                context = context,
+                color = fillColor,
+                size = markerSize,
+                alpha = 220,
+                strokeColor = strokeColor
+            )
             infoWindow = null
             relatedObject = TriangulationTag
         }

@@ -115,7 +115,7 @@ fun Map(
 
         val directionColor = Color(0xFF60B8F3).toArgb()
         val currentPoint = GeoPoint(latitude, longitude)
-        val lineStart = calculateEndPoint(currentPoint, azimuth.toDouble(), 0.0075)
+        val lineStart = currentPoint
         val lineEnd = calculateEndPoint(currentPoint, azimuth.toDouble(), 50.0)
 
         if (mapObjects.currentDirectionLine == null) {

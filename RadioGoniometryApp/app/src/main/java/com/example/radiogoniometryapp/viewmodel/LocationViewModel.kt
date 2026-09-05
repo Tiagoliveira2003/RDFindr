@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModel
 import com.example.radiogoniometryapp.location.Compass
 import com.example.radiogoniometryapp.location.getCoordinates
 import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
 
 class LocationViewModel : ViewModel() {
     var latitude by mutableDoubleStateOf(41.15813)
@@ -36,6 +37,9 @@ class LocationViewModel : ViewModel() {
     private var lastUpdateTime by mutableLongStateOf(0L)
 
     private var compass: Compass? = null
+
+    private var locationCallback: LocationCallback? = null
+    private var fusedLocationClient: FusedLocationProviderClient? = null
 
     fun updateLocation(latitude: Double, longitude: Double) {
         this.latitude = latitude
@@ -79,13 +83,34 @@ class LocationViewModel : ViewModel() {
         fusedLocationClient: FusedLocationProviderClient,
         sharedPrefs: SharedPreferences
     ) {
+        if (locationCallback != null) return
+
+        this.fusedLocationClient = fusedLocationClient
         loadLastLocation(sharedPrefs)
 
-        getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
+        locationCallback = getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
             updateLocation(newLatitude, newLongitude)
             centerOnStartup()
             saveLocation(sharedPrefs)
         }
+
+        /*getCoordinates(fusedLocationClient) { newLatitude, newLongitude ->
+            updateLocation(newLatitude, newLongitude)
+            centerOnStartup()
+            saveLocation(sharedPrefs)
+        }*/
+    }
+
+    fun stopLocationUpdates() {
+        locationCallback?.let {
+            fusedLocationClient?.removeLocationUpdates(it)
+        }
+        locationCallback = null
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopLocationUpdates()
     }
 
     fun initializeCompass(context: Context) {
@@ -93,9 +118,9 @@ class LocationViewModel : ViewModel() {
 
         compass = Compass(context) { newAzimuth ->
             updateAzimuth(newAzimuth)
+        }.also {
+            it.start()
         }
-
-        compass?.start()
     }
 
     fun stopCompass() {

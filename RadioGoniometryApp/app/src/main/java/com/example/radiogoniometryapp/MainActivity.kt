@@ -43,10 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.radiogoniometryapp.location.Compass
 import com.example.radiogoniometryapp.model.EstimatedTarget
 import com.example.radiogoniometryapp.project.ProjectManager
 import com.example.radiogoniometryapp.ui.map.LobColor
@@ -71,6 +73,8 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val splashScreen = installSplashScreen()
 
         // =====================================================================================================================
         // ANDROID SERVICES
@@ -177,7 +181,7 @@ class MainActivity : ComponentActivity() {
                     context, Manifest.permission.ACCESS_COARSE_LOCATION
                 ) == PackageManager.PERMISSION_GRANTED
 
-                if (fineGranted || coarseGranted) {
+                if (fineGranted) {
                     locationViewModel.initializeLocation(fusedLocationClient, sharedPrefs)
                 } else {
                     locationPermissionLauncher.launch(
@@ -206,6 +210,7 @@ class MainActivity : ComponentActivity() {
                 locationViewModel.initializeCompass(this@MainActivity)
 
                 onDispose {
+                    locationViewModel.stopLocationUpdates()
                     locationViewModel.stopCompass()
                 }
             }

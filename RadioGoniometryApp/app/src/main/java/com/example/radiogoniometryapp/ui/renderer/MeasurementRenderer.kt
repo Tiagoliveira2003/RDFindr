@@ -3,6 +3,7 @@ package com.example.radiogoniometryapp.ui.renderer
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.example.radiogoniometryapp.model.Measurement
+import com.example.radiogoniometryapp.ui.map.CircleMarkerCache
 import com.example.radiogoniometryapp.ui.map.LineMarkerCache
 import com.example.radiogoniometryapp.ui.map.LobColor
 import com.example.radiogoniometryapp.ui.map.MeasurementOverlay
@@ -71,7 +72,12 @@ object MeasurementRenderer {
 
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
 
-                icon = LineMarkerCache.get(context, androidColor, if (isSelected) 70 else 50)
+                icon = CircleMarkerCache.get(
+                    context = context,
+                    color = androidColor,
+                    size = if (isSelected) 60 else 42,
+                    strokeColor = darken(androidColor)
+                )
 
                 setOnMarkerClickListener { _, _ ->
                     onMeasurementSelected(measurement)
@@ -85,7 +91,7 @@ object MeasurementRenderer {
                 MeasurementOverlay(
                     line,
                     marker,
-                    if (isSelected) 70 else 50
+                    if (isSelected) 60 else 44
                 )
         }
 
@@ -108,4 +114,14 @@ object MeasurementRenderer {
             (green * 255).toInt(),
             (blue * 255).toInt()
         )
+
+    private fun darken(color: Int): Int {
+        val factor = 0.55f
+        return android.graphics.Color.argb(
+            255,
+            (android.graphics.Color.red(color) * factor).toInt(),
+            (android.graphics.Color.green(color) * factor).toInt(),
+            (android.graphics.Color.blue(color) * factor).toInt()
+        )
+    }
 }

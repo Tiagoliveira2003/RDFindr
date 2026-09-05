@@ -1,0 +1,42 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+skinparam defaultFontSize 13
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+
+hide members
+hide circle
+hide stereotype
+
+class "Saved Project" as SavedProject
+class "Measurement" as Measurement
+class "Intersection Result" as IntersectionResult
+class "Weighted Intersection" as WeightedIntersection
+class "Estimated Target" as EstimatedTarget
+class "Geographic Point" as GeoPoint
+
+SavedProject "1" *-- "0..*" Measurement : contains >
+
+IntersectionResult "1" *-- "0..*" WeightedIntersection : intersections >
+IntersectionResult "1" o-- "0..1" GeoPoint : estimated center >
+
+EstimatedTarget "1" *-up- "1" GeoPoint : position >
+
+Measurement "1" *-up- "1" GeoPoint : origin >
+WeightedIntersection "1" *-- "1" GeoPoint : point >
+
+note bottom of WeightedIntersection
+    weight ∈ [0.0, 1.0]
+    Normalized Gaussian density
+    relative to the densest point.
+end note
+
+note top of SavedProject
+    Persistence Unit.
+    Corresponds to one
+    CSV file on disk.
+end note
+
+@enduml

@@ -14,7 +14,7 @@ skinparam padding 6
 ' INPUTS
 ' ================================================================
 
-rectangle "Devise Sensors" as Sensors {
+rectangle "Device Sensors" as Sensors {
     component "GPS\n(FusedLocationProvider)" as GPS
     component "Rotation Sensor\n(TYPE_GAME_ROTATION_VECTOR)" as Compass
 }

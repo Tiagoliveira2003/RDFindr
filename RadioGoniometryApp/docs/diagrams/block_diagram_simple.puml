@@ -1,0 +1,69 @@
+@startuml
+'https://plantuml.com/component-diagram
+
+!pragma layout smetana
+
+skinparam defaultFontSize 13
+skinparam componentFontStyle bold
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 40
+skinparam padding 6
+
+' ================================================================
+' INPUTS
+' ================================================================
+
+rectangle "Device Sensors" as Sensors {
+    component "GPS" as GPS
+    component "Compass" as Compass
+}
+
+' ================================================================
+' APPLICATION
+' ================================================================
+
+rectangle "Application" as App {
+    component "Measurement\nCapture" as Capture
+    component "Map View" as Map
+    component "Triangulation\nEngine" as Triang
+    component "Project\nManagement" as Proj
+    component "Export" as Export
+}
+
+' ================================================================
+' OUTPUT
+' ================================================================
+
+rectangle "Output Files" as Output {
+    component "CSV" as CSV
+    component "KMZ" as KMZ
+}
+
+' ================================================================
+' EXTERNAL SERVICES
+' ================================================================
+
+rectangle "External Services" as API {
+    component "OSM Tile Server" as OSM
+}
+
+' ================================================================
+' RELATIONS
+' ================================================================
+
+GPS --> Capture
+Compass --> Capture
+
+Capture --> Proj : measurement
+Proj --> Map : project state
+Map -right-> Triang : measurements
+Triang -left-> Map : estimated position
+
+Proj --> Export
+Export --> CSV
+Export --> KMZ
+
+OSM -up-> Map : map tiles / HTTP
+
+@enduml

@@ -31,7 +31,7 @@ fun SelectedMeasurementPanel(
     InfoPanel {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                text = if (lobIndex != -1) "LOB ${lobIndex + 1} Selecionada:" else "Selected LOB:",
+                text = if (lobIndex != -1) "LOB ${lobIndex + 1}:" else "LOB Selecionada:",
                 style = textStyle.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp,

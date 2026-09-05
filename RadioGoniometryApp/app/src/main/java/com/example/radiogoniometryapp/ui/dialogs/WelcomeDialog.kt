@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,7 +18,7 @@ fun WelcomeDialog(onNewProject: () -> Unit, onResumeProject: () -> Unit) {
         },
         text = {
             Text(
-                "Começar novo projeto ou retomar projeto existente.",
+                "Começar novo projeto ou retomar projeto existente?",
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -30,7 +31,7 @@ fun WelcomeDialog(onNewProject: () -> Unit, onResumeProject: () -> Unit) {
                 Button(
                     onClick = onNewProject,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF13254D))
                 ) {
                     Text("Novo Projeto", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }

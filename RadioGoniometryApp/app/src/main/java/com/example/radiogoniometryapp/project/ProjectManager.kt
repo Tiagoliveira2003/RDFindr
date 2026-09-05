@@ -20,9 +20,9 @@ class ProjectManager(
     fun quickSave(file: File, jobName: String, measurements: List<Measurement>) {
         CSVManager.exportCSV(file, jobName, measurements, isNewProject = false)
 
-        val kmlFile = File(file.parentFile, "${file.nameWithoutExtension}.kml")
+        val kmzFile = File(file.parentFile, "${file.nameWithoutExtension}.kmz")
 
-        KMZManager.exportKMZ(kmlFile, jobName, measurements)
+        KMZManager.exportKMZ(kmzFile, jobName, measurements)
     }
 
     fun exportNewProject(jobName: String, measurements: List<Measurement>): File {
