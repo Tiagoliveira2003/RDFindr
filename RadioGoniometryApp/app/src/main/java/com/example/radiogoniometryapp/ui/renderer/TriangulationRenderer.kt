@@ -19,7 +19,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 
-private object TriangulationTag
+private object TriangulationTag // Used to identify triangulation overlays for bulk removal
 object TriangulationRenderer {
 
     fun render(
@@ -28,39 +28,31 @@ object TriangulationRenderer {
         result: Triangulation.IntersectionResult,
         onEstimatedTargetChanged: (EstimatedTarget?) -> Unit
     ) {
+        // ===== [ CLEAR PREVIOUS OVERLAYS ] =========================================================================
+        // Triangulation overlays are always fully rebuilt on each render call
         clear(mapView)
 
+        // ===== [ ESTIMATED TARGET STATE ] ==========================================================================
+        // Notifies the UI about the current estimated target position (or null if none)
         result.estimatedCenter?.let {
-            onEstimatedTargetChanged(
-                EstimatedTarget(
-                    position = it,
-                    confidence = result.confidence
-                )
-            )
+            onEstimatedTargetChanged(EstimatedTarget(position = it, confidence = result.confidence))
         } ?: onEstimatedTargetChanged(null)
 
-        drawIntersections(
-            mapView,
-            context,
-            result.intersections
-        )
 
-        drawPolygon(
-            mapView,
-            result.intersections
-        )
-
-        result.estimatedCenter?.let {
-            drawEstimatedTarget(
-                mapView,
-                context,
-                it
-            )
-        }
+        // ===== [ DRAW ] ============================================================================================
+        drawIntersections(mapView, context, result.intersections)
+        drawPolygon(mapView, result.intersections)
+        result.estimatedCenter?.let { drawEstimatedTarget(mapView, context, it) }
 
         mapView.invalidate()
     }
 
+    // ===============================================================================================================
+    // DRAWING
+    // ===============================================================================================================
+
+    // Draws a weighted marker for each intersection point
+    // Size and opacity scale with the intersection weight [0.0, 1.0]
     private fun drawIntersections(
         mapView: MapView,
         context: Context,
@@ -68,16 +60,16 @@ object TriangulationRenderer {
     ) {
         intersections.forEachIndexed { index, intersection ->
             val baseSize = (22 + intersection.weight * 16).toInt()
-            val size = if (baseSize % 2 != 0) baseSize + 1 else baseSize
+            val size =
+                if (baseSize % 2 != 0) baseSize + 1 else baseSize // Force even size for clear centering
             val fillAlpha = (80 + intersection.weight * 175).toInt()
-            val fillColor = Color.rgb(60, 60, 60)
 
             val marker = Marker(mapView).apply {
                 position = intersection.point
                 title = "Intersection ${index + 1}"
                 icon = CircleMarkerCache.get(
                     context = context,
-                    color = fillColor,
+                    color = Color.rgb(60, 60, 60),
                     size = size,
                     alpha = fillAlpha,
                     strokeColor = Color.BLACK
@@ -93,22 +85,20 @@ object TriangulationRenderer {
         }
     }
 
+    // Draws a convex polygon connecting all intersection points
+    // Only drawn when there are 3 or more intersections
     private fun drawPolygon(
         mapView: MapView,
         intersections: List<Triangulation.WeightedIntersection>
     ) {
         val points = intersections.map { it.point }
-
         if (points.size < 3) return
 
         val polygon = Polygon().apply {
             this.points = points
-
-            fillPaint.color = android.graphics.Color.argb(40, 0, 191, 255)
-
-            outlinePaint.color = android.graphics.Color.argb(140, 0, 150, 255)
+            fillPaint.color = Color.argb(40, 0, 191, 255)
+            outlinePaint.color = Color.argb(140, 0, 150, 255)
             outlinePaint.strokeWidth = 4f
-
             relatedObject = TriangulationTag
         }
 
@@ -116,11 +106,14 @@ object TriangulationRenderer {
         TriangulationOverlayCache.overlays.add(polygon)
     }
 
+    // Draws the estimated target position as a confidence circle and a center marker
     private fun drawEstimatedTarget(
         mapView: MapView,
         context: Context,
         center: GeoPoint
     ) {
+        // ===== [ CONFIDENCE CIRCLE ] ===============================================================================
+        // Approximates a circle of fixed radius (in meters) as a polygon of geographic points
         val radiusMeters = 200.0
 
         val circlePoints = (0..360 step 6).map { angleDeg ->
@@ -142,10 +135,7 @@ object TriangulationRenderer {
         mapView.overlays.add(circle)
         TriangulationOverlayCache.overlays.add(circle)
 
-        val markerSize = 44
-        val fillColor = Color.rgb(0, 120, 255)
-        val strokeColor = Color.rgb(0, 60, 180)
-
+        // ===== [ CENTER MARKER ] ===================================================================================
         val marker = Marker(mapView).apply {
             position = center
             title = "Estimated Target Position"
@@ -153,10 +143,10 @@ object TriangulationRenderer {
             rotation = 0f
             icon = CircleMarkerCache.get(
                 context = context,
-                color = fillColor,
-                size = markerSize,
+                color = Color.rgb(0, 120, 255),
+                size = 44,
                 alpha = 220,
-                strokeColor = strokeColor
+                strokeColor = Color.rgb(0, 60, 180)
             )
             infoWindow = null
             relatedObject = TriangulationTag
@@ -165,11 +155,13 @@ object TriangulationRenderer {
         TriangulationOverlayCache.overlays.add(marker)
     }
 
-    private fun clear(mapView: MapView) {
-        TriangulationOverlayCache.overlays.forEach {
-            mapView.overlays.remove(it)
-        }
+    // ===============================================================================================================
+    // CACHE MANAGEMENT
+    // ===============================================================================================================
 
+    // Removes all triangulation overlays from the map and clears the cache
+    private fun clear(mapView: MapView) {
+        TriangulationOverlayCache.overlays.forEach { mapView.overlays.remove(it) }
         TriangulationOverlayCache.overlays.clear()
     }
 }

@@ -178,23 +178,31 @@ package "viewmodel" {
 ' RELATIONS
 ' =============================================================================
 
-MainViewModel --> ProjectManager : uses >
-MainViewModel --> HistoryAction : history >
+MainViewModel ---> ProjectManager : uses >
+MainViewModel "1" *-- "0..*" HistoryAction : history
 
 ProjectManager --> ProjectStorage : uses >
-ProjectManager -left-> CSVManager : uses >
+ProjectManager -right-> CSVManager : uses >
 ProjectManager --> KMZManager : uses >
 
-CSVManager ..> Triangulation : uses (export) >
+CSVManager ..> Triangulation : uses >
 
-Triangulation --> IntersectionResult : produces >
-IntersectionResult *-- WeightedIntersection
+Triangulation -down-> IntersectionResult : produces >
 
-LocationViewModel -right-> Compass : uses >
-LocationViewModel -right-> LocationProvider : uses >
+IntersectionResult "1" *-- "0..*" WeightedIntersection : intersections
+IntersectionResult "1" o-- "0..1" GeoPoint : estimatedCenter
 
-SavedProject *-- Measurement
-EstimatedTarget ..> IntersectionResult : derived from >
+LocationViewModel --> Compass : uses >
+LocationViewModel --> LocationProvider : uses >
+
+SavedProject "1" *-- "0..*" Measurement : contains
+
+EstimatedTarget .left.> IntersectionResult : derived from >
+EstimatedTarget "1" *-- "1" GeoPoint : position
+
+WeightedIntersection "1" *-left- "1" GeoPoint : point
+
+"viewmodel" -[hidden]down- "project"
 
 
 @enduml

@@ -302,9 +302,12 @@ class MainViewModel(private val projectManager: ProjectManager) : ViewModel() {
         selectedMeasurement = null
 
         listOf(
-            Measurement(41.166054, -8.642372, 340f, 0, timestamp = now),
+            /*Measurement(41.166054, -8.642372, 340f, 0, timestamp = now),
             Measurement(41.182228, -8.657275, 90f, 1, timestamp = now + 1),
-            Measurement(41.185351, -8.634294, 210f, 2, timestamp = now + 2)
+            Measurement(41.185351, -8.634294, 210f, 2, timestamp = now + 2)*/
+
+            Measurement(41.282765, -8.610828, 180f, 0, timestamp = now),
+            Measurement(41.245145, -8.628535, 45f, 1, timestamp = now + 1)
         ).forEach(::addMeasurement)
     }
 

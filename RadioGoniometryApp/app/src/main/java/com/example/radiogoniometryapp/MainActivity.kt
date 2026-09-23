@@ -19,7 +19,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -35,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -67,12 +71,19 @@ import com.example.radiogoniometryapp.ui.dialogs.OpenProjectDialog
 import com.example.radiogoniometryapp.ui.dialogs.WelcomeDialog
 import com.example.radiogoniometryapp.viewmodel.LocationViewModel
 import com.example.radiogoniometryapp.viewmodel.MainViewModel
+import org.osmdroid.config.Configuration
 import java.io.File
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        Configuration.getInstance().apply {
+            userAgentValue = "RDFindr-InternshipThesis-App/1.0 (contact: tiago.s.oliveira2003@gmail.com)"
+            osmdroidBasePath = getExternalFilesDir(null)
+            osmdroidTileCache = File(getExternalFilesDir(null), "tiles")
+        }
 
         val splashScreen = installSplashScreen()
 
@@ -105,6 +116,10 @@ class MainActivity : ComponentActivity() {
             // =================================================================================================================
 
             val sharedPrefs = remember { getSharedPreferences("map_prefs", MODE_PRIVATE) }
+
+            val windowInsets = WindowInsets.navigationBars
+            val bottomPadding = windowInsets.asPaddingValues().calculateBottomPadding()
+            val bottomPaddingPx = with(LocalDensity.current) { bottomPadding.toPx().toInt() }
 
             val projectManager = remember { ProjectManager(applicationContext) }
 
@@ -247,6 +262,7 @@ class MainActivity : ComponentActivity() {
                     onMeasurementSelected = { viewModel.selectMeasurement(it) },
                     onEstimatedTargetChanged = { estimatedTarget = it },
                     modifier = Modifier.blur(if (showWelcomeDialog) 10.dp else 0.dp),
+                    navigationBarHeight = bottomPaddingPx
                 )
 
                 // =============================================================================================================

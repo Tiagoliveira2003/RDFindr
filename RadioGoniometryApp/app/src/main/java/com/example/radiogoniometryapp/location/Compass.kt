@@ -25,21 +25,12 @@ class Compass(context: Context, private val onAzimuthChanged: (Float) -> Unit) :
 
     // NOVO --------------------------------
     private val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-    private val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
-    private val gravity = FloatArray(3)
-    private val magneticField = FloatArray(3)
     // ------------------------------------
 
     // Rotation matrix and orientation angles reused for every sensor update
     private val R = FloatArray(9)
     val remappedRotationMatrix = FloatArray(9)
     private val orientation = FloatArray(3)
-
-    // NOVO ------------------------------------------
-    private var hasGravity = false
-    private var hasMagneticField = false
-    // --------------------------------------------------
 
     // Listener used to notify the UI about the sensor accuracy
     private var accuracyCallback: ((Int) -> Unit)? = null

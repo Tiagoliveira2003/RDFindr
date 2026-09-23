@@ -27,10 +27,11 @@ class ProjectManager(
 
     fun exportNewProject(jobName: String, measurements: List<Measurement>): File {
         val csvFile = storage.createNewProjectCsvFile(jobName)
-        val kmlFile = storage.createNewProjectKmlFile(jobName)
+        //val kmlFile = storage.createNewProjectKmlFile(jobName)
+        val kmzFile = File(csvFile.parentFile, "${csvFile.nameWithoutExtension}.kmz")
 
         CSVManager.exportCSV(csvFile, jobName, measurements, isNewProject = true)
-        KMZManager.exportKMZ(kmlFile, jobName, measurements)
+        KMZManager.exportKMZ(kmzFile, jobName, measurements)
 
         return csvFile
     }

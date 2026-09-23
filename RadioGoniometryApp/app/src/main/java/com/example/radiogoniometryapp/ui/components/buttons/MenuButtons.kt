@@ -99,12 +99,12 @@ fun MenuButtons(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.clipToBounds()
                 ) {
-                    MenuButton(
+                    /*MenuButton(
                         onClick = onTest,
                         color = Color.Magenta,
                         label = "T",
                         description = "Test"
-                    )
+                    )*/
 
                     MenuButton(
                         onClick = onUndo,

@@ -3,8 +3,13 @@
 
 !pragma layout smetana
 
-skinparam defaultFontSize 13
+skinparam defaultFontSize 25
 skinparam componentFontStyle bold
+skinparam ArrowColor #White
+skinparam ComponentBorderColor #Black
+skinparam ArrowFontColor #White
+skinparam RectangleFontColor #White
+skinparam RectangleBorderColor #White
 skinparam linetype ortho
 skinparam nodesep 40
 skinparam ranksep 40
@@ -14,28 +19,28 @@ skinparam padding 6
 ' INPUTS
 ' ================================================================
 
-rectangle "Device Sensors" as Sensors {
+rectangle "Sensores do Dispositivo" as Sensors {
     component "GPS" as GPS
-    component "Compass" as Compass
+    component "Bússola" as Compass
 }
 
 ' ================================================================
 ' APPLICATION
 ' ================================================================
 
-rectangle "Application" as App {
-    component "Measurement\nCapture" as Capture
-    component "Map View" as Map
-    component "Triangulation\nEngine" as Triang
-    component "Project\nManagement" as Proj
-    component "Export" as Export
+rectangle "Aplicação" as App {
+    component "Captura de\nMedições" as Capture
+    component "Visualização\ndo Mapa" as Map
+    component "Motor de\nTriangulação" as Triang
+    component "Gestão de\nProjeto" as Proj
+    component "Exportação" as Export
 }
 
 ' ================================================================
 ' OUTPUT
 ' ================================================================
 
-rectangle "Output Files" as Output {
+rectangle "Ficheiros de Saída" as Output {
     component "CSV" as CSV
     component "KMZ" as KMZ
 }
@@ -44,8 +49,8 @@ rectangle "Output Files" as Output {
 ' EXTERNAL SERVICES
 ' ================================================================
 
-rectangle "External Services" as API {
-    component "OSM Tile Server" as OSM
+rectangle "Serviços Externos" as API {
+    component "Servidor de\nMosaicos OSM" as OSM
 }
 
 ' ================================================================
@@ -55,15 +60,15 @@ rectangle "External Services" as API {
 GPS --> Capture
 Compass --> Capture
 
-Capture --> Proj : measurement
-Proj --> Map : project state
-Map -right-> Triang : measurements
-Triang -left-> Map : estimated position
+Capture --> Proj : medição
+Proj --> Map : estado do projeto
+Map -right-> Triang : medições
+Triang -left-> Map : posição estimada
 
 Proj --> Export
 Export --> CSV
 Export --> KMZ
 
-OSM -up-> Map : map tiles / HTTP
+OSM -up-> Map : mosaicos do mapa / HTTP
 
 @enduml

@@ -65,7 +65,7 @@ package "viewmodel" {
 ' =============================================================================
 
 MainViewModel ---> ProjectManager : uses >
-MainViewModel --> HistoryAction : history >
+MainViewModel "1" *-- "0..*" HistoryAction : history
 
 ProjectManager --> ProjectStorage : uses >
 ProjectManager -right-> CSVManager : uses >
@@ -74,13 +74,19 @@ ProjectManager --> KMZManager : uses >
 CSVManager ..> Triangulation : uses >
 
 Triangulation -down-> IntersectionResult : produces >
-IntersectionResult *-- WeightedIntersection
+
+IntersectionResult "1" *-- "0..*" WeightedIntersection : intersections
+IntersectionResult "1" o-- "0..1" GeoPoint : estimatedCenter
 
 LocationViewModel --> Compass : uses >
 LocationViewModel --> LocationProvider : uses >
 
-SavedProject *-- Measurement
+SavedProject "1" *-- "0..*" Measurement : contains
+
 EstimatedTarget .left.> IntersectionResult : derived from >
+EstimatedTarget "1" *-- "1" GeoPoint : position
+
+WeightedIntersection "1" *-left- "1" GeoPoint : point
 
 "viewmodel" -[hidden]down- "project"
 

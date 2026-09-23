@@ -14,17 +14,21 @@ import kotlin.text.Charsets.UTF_16LE
 import kotlin.text.Charsets.UTF_8
 
 object CSVManager {
+
+    // =====================================================================================================================
+    // INTERNAL STATE
+    // =====================================================================================================================
+
+    // Used during import to track which section of the CSV is being parsed
     private enum class Section { NONE, MEASUREMENTS_NEW, MEASUREMENTS_OLD, INTERSECTIONS, ZONE }
 
-    private fun formatCoordinate(value: Double): String {
-        val str = String.format(Locale.US, "%.6f", value)
-        return if (str.length > 8) {
-            str.substring(0, 8)
-        } else {
-            str
-        }
-    }
+    // =====================================================================================================================
+    // EXPORT
+    // =====================================================================================================================
 
+    // Serializes a project to a UTF-16LE encoded CSV file with BOM, compatible with Microsoft Excel.
+    // If isNewProject is true, the "Última Edição" field is omitted from the header.
+    // The creation date is preserved from the existing file if available.
     fun exportCSV(
         file: File,
         jobName: String,
@@ -36,6 +40,7 @@ object CSVManager {
         val dateFormat = SimpleDateFormat("dd-MM-yy", Locale.US)
         val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
 
+        // Read the existent creation date before truncating the file with FileOutputStream
         val creationDate = try {
             file.bufferedReader(UTF_16LE).use { reader ->
                 reader.lineSequence()
@@ -53,6 +58,8 @@ object CSVManager {
 
             FileOutputStream(file).use { out ->
                 OutputStreamWriter(out, UTF_16LE).use { writer ->
+
+                    // ===== [ HEADER ] ====================================================================================
                     writer.write(BOM)
                     writer.write("sep=;\r\n")
                     writer.write("Projeto: $jobName\r\n")
@@ -62,21 +69,23 @@ object CSVManager {
                     }
                     writer.write("\r\n")
 
-                    // Block 1 - Measurements
+                    // ===== [ BLOCK 1 — LOBs ] ============================================================================
                     writer.write("LOBs\r\n")
                     writer.write("ID;Latitude;Longitude;Azimute;Data;Hora\r\n")
                     measurements.forEachIndexed { index, m ->
+                        // Fall back to current time if the timestamp is invalid
                         val validTimestamp =
                             if (m.timestamp <= 0L) System.currentTimeMillis() else m.timestamp
                         val date = dateFormat.format(Date(validTimestamp))
                         val time = timeFormat.format(Date(validTimestamp))
                         val latStr = formatCoordinate(m.lat)
                         val lonStr = formatCoordinate(m.lon)
+                        // Date prefixed with ="..." to prevent Excel from auto-formatting it
                         writer.write("${index + 1};$latStr;$lonStr;${m.azimuth};=\"$date\";$time\r\n")
                     }
                     writer.write("\r\n")
 
-                    // Block 2 - Intersections
+                    // ===== [ BLOCK 2 — INTERSECTIONS ] ===================================================================
                     val result = Triangulation.calculateAllIntersections(measurements)
 
                     writer.write("Interseções\r\n")
@@ -86,6 +95,7 @@ object CSVManager {
                             if (intersection.timestamp <= 0L) System.currentTimeMillis() else intersection.timestamp
                         val date = dateFormat.format(Date(validTimestamp))
                         val time = timeFormat.format(Date(validTimestamp))
+                        // Shorten label from "LOB i x LOB j"  to "LixLj"
                         val label = intersection.label
                             .replace("LOB ", "L")
                             .replace(" x ", "x")
@@ -93,7 +103,8 @@ object CSVManager {
                     }
                     writer.write("\r\n")
 
-                    // Block 3 - Estimated Target Position
+                    // ===== [ BLOCK 3 — ESTIMATED EMISSION SOURCE POSITION ] ==============================================
+                    // Only written if a valid estimated center was calculated
                     writer.write("Posição Estimada do Emissor\r\n")
                     writer.write("Latitude;Longitude;Confiança\r\n")
                     result.estimatedCenter?.let { center ->
@@ -115,6 +126,12 @@ object CSVManager {
         }
     }
 
+    // =====================================================================================================================
+    // IMPORT
+    // =====================================================================================================================
+
+    // Parses a CSV file and reconstructs a SavedProject with its measurements.
+    // Supports both the current and legacy CSV formats through the Section state machine.
     fun importCSV(file: File): SavedProject {
         var jobName = ""
         val importedList = mutableListOf<Measurement>()
@@ -127,8 +144,8 @@ object CSVManager {
             file.inputStream().bufferedReader(UTF_16LE).use { reader ->
                 reader.forEachLine { rawLine ->
                     val line = rawLine
-                        .trimStart('\uFEFF')
-                        .replace("=\"", "")
+                        .trimStart('\uFEFF')                // Strip BOM if present on first line
+                        .replace("=\"", "")     // Strip Excel date escape prefix
                         .replace("\"", "")
                         .trim()
 
@@ -139,27 +156,29 @@ object CSVManager {
                             jobName = line.removePrefix("Projeto:").trim()
                         }
 
+                        // ===== [ HEADER SKIPS ] ==========================================================================
                         line.startsWith("sep=") || line.startsWith("Data de Criação") -> {}
-
-                        line == "LOBs" -> section = Section.MEASUREMENTS_NEW
-                        line == "Interseções" -> section = Section.INTERSECTIONS
-                        line == "Posição Estimada do Emissor" -> section = Section.ZONE
-
                         line.startsWith("Última Edição") -> {}
                         line.startsWith("ID;Latitude") -> {}
                         line.startsWith("ID;Inters.") -> {}
                         line.startsWith("Latitude;Longitude;Confiança") -> {}
 
+                        // ===== [ SECTION MARKERS ] =======================================================================
+                        line == "LOBs" -> section = Section.MEASUREMENTS_NEW
+                        line == "Interseções" -> section = Section.INTERSECTIONS
+                        line == "Posição Estimada do Emissor" -> section = Section.ZONE
+
                         line.startsWith("ID;Timestamp;Latitude") -> section =
                             Section.MEASUREMENTS_NEW
-
                         line.startsWith("ID;Latitude") -> section = Section.MEASUREMENTS_OLD
 
+                        // ===== [ MEASUREMENT PARSING ] ===================================================================
                         section == Section.MEASUREMENTS_NEW -> {
                             val parts = line.split(";")
 
                             if (parts.size >= 6) {
                                 val dateStr = "${parts[4]} ${parts[5]}"
+                                // Try both date formats; fall back to a unique timestamp if parsing fails
                                 val timestamp = try {
                                     dateFormatNew.parse(dateStr)?.time
                                 } catch (e: Exception) {
@@ -198,26 +217,43 @@ object CSVManager {
         return SavedProject(jobName = jobName, measurements = importedList)
     }
 
+    // =====================================================================================================================
+    // FILE MANAGEMENT
+    // =====================================================================================================================
+
+    // Returns all CSV project files in the external Documents directory, sorted by most recently modified
     fun listSavedProjects(context: Context): List<File> {
         val directory = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
-        // Lists only ".csv" files
         return directory
             ?.listFiles { file -> file.extension == "csv" }
             ?.sortedByDescending { it.lastModified() }
             ?: emptyList()
     }
 
+    // Deletes a project's CSV file and its associated KMZ file if present
     fun deleteProject(file: File): Boolean {
         return try {
             val csvDeleted = file.delete()
-
             val kmzFile = File(file.absolutePath.replace(".csv", ".kmz"))
             if (kmzFile.exists()) kmzFile.delete()
-
             csvDeleted
         } catch (e: Exception) {
             e.printStackTrace()
             false
         }
+    }
+}
+
+// =========================================================================================================================
+// HELPER
+// =========================================================================================================================
+
+// Formats a coordinate to 6 decimal places, truncated to 8 characters maximum
+private fun formatCoordinate(value: Double): String {
+    val str = String.format(Locale.US, "%.6f", value)
+    return if (str.length > 8) {
+        str.substring(0, 8)
+    } else {
+        str
     }
 }

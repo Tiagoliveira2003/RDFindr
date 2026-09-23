@@ -2,6 +2,7 @@ package com.example.radiogoniometryapp.ui.map
 
 import android.content.Context
 import android.graphics.Paint
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.radiogoniometryapp.model.Measurement
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -24,6 +27,7 @@ import com.example.radiogoniometryapp.ui.renderer.MeasurementRenderer
 import com.example.radiogoniometryapp.ui.renderer.TriangulationRenderer
 import com.example.radiogoniometryapp.utils.Triangulation
 import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.overlay.CopyrightOverlay
 
 private const val TAG_STATIC = "static"
 private const val TAG_DYNAMIC = "dynamic"
@@ -39,7 +43,8 @@ fun Map(
     selectedMeasurement: Measurement?,
     onMeasurementSelected: (Measurement?) -> Unit,
     onEstimatedTargetChanged: (EstimatedTarget?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    navigationBarHeight: Int = 0
 ) {
     // ===== [ MAP CONTEXT & STATE ] ====================================================================================
     val context = LocalContext.current
@@ -70,6 +75,29 @@ fun Map(
                 mapState.value = this
                 mapView.value = this
             }
+        },
+        update = { mv ->
+            mv.overlays.removeAll { it is CopyrightOverlay }
+
+            mv.viewTreeObserver.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    mv.viewTreeObserver.removeOnGlobalLayoutListener(this)
+
+                    val insets = ViewCompat.getRootWindowInsets(mv)
+                    val navBarHeight = insets
+                        ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                        ?.bottom ?: 0
+
+                    val screenWidth = mv.context.resources.displayMetrics.widthPixels
+
+                    mv.overlays.removeAll { it is CopyrightOverlay }
+
+                    val copyright = CopyrightOverlay(mv.context)
+                    copyright.setOffset(screenWidth / 2 + 35, navBarHeight + 25)
+                    mv.overlays.add(0, copyright)
+                    mv.invalidate()
+                }
+            })
         },
         modifier = modifier.fillMaxSize()
     )

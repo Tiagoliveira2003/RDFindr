@@ -1,0 +1,83 @@
+@startuml
+!pragma layout smetana
+
+skinparam defaultFontSize 12
+skinparam packageFontStyle bold
+skinparam componentStyle uml2
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 40
+
+skinparam ArrowColor #White
+skinparam ComponentBorderColor #Black
+skinparam PackageBorderColor #White
+skinparam PackageFontColor #White
+skinparam ArrowFontColor #White
+skinparam RectangleFontColor #White
+skinparam RectangleBorderColor #White
+
+' ─────────────────────────────────────────
+' VIEW LAYER
+' ─────────────────────────────────────────
+package "View Layer" as VIEW #6baed6 {
+    component [MainActivity] as MA
+    component [Map Composable] as MAP
+    component [Panels] as PANELS
+    component [Buttons] as BUTTONS
+    component [Dialogs] as DIALOGS
+}
+
+' ─────────────────────────────────────────
+' VIEWMODEL LAYER
+' ─────────────────────────────────────────
+package "ViewModel Layer" as VM #41ab5d {
+    component [MainViewModel] as MVM
+    component [LocationViewModel] as LVM
+}
+
+' ─────────────────────────────────────────
+' DATA LAYER
+' ─────────────────────────────────────────
+package "Data Layer" as DATA #ffa652 {
+    component [ProjectManager] as PM
+    component [ProjectStorage] as PS
+    component [CSVManager] as CSV
+    component [KMZManager] as KMZ
+    component [Triangulation Engine] as TRIANG
+}
+
+' ─────────────────────────────────────────
+' EXTERNAL / ANDROID SERVICES
+' ─────────────────────────────────────────
+package "Android & External Services" as SERVICES #606666 {
+    component [FusedLocationProvider] as GPS
+    component [SensorManager] as COMPASS
+    component [File System] as FS
+    component [OSM / osmdroid] as OSM
+}
+
+' ─────────────────────────────────────────
+' RELATIONS (Dependências entre Camadas)
+' ─────────────────────────────────────────
+VIEW ..> VM : Observa o Estado /\nInvoca Ações
+VM ..> DATA : Orquesta Dados \ne Persistência
+DATA ..> SERVICES : Lê e Escreve Dados
+
+' Disposição interna para legibilidade
+MA -[hidden]right-> MAP
+MAP -[hidden]right-> PANELS
+PANELS -[hidden]right-> BUTTONS
+BUTTONS -[hidden]right-> DIALOGS
+
+MVM -[hidden]right-> LVM
+
+PM -[hidden]right-> PS
+PS -[hidden]right-> CSV
+CSV -[hidden]right-> KMZ
+KMZ -[hidden]right-> TRIANG
+
+GPS -[hidden]right-> COMPASS
+COMPASS -[hidden]right-> FS
+FS -[hidden]right-> OSM
+
+@enduml
